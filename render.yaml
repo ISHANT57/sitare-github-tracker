@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: sitare-github-tracker
+    env: node
+    plan: free
+    region: oregon
+    buildCommand: >
+      pnpm install --frozen-lockfile &&
+      BASE_PATH=/ PORT=3000
+      pnpm --filter @workspace/github-tracker run build &&
+      pnpm --filter @workspace/api-server run build
+    startCommand: node artifacts/api-server/dist/index.mjs
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: NEON_DATABASE_URL
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # GitHub OAuth App credentials (register at github.com/settings/developers,
+      # callback URL "<PUBLIC_APP_URL>/api/auth/github/callback").
+      - key: GITHUB_OAUTH_CLIENT_ID
+        sync: false
+      - key: GITHUB_OAUTH_CLIENT_SECRET
+        sync: false
+      # Comma-separated GitHub usernames allowed to perform admin actions
+      # (add/remove students, trigger syncs, tune scoring, generate AI insights).
+      - key: ADMIN_GITHUB_USERNAMES
+        sync: false
+      # This service's own public URL, used to build the OAuth redirect_uri.
+      - key: PUBLIC_APP_URL
+        sync: false
+      # Optional: bearer secret for externally-triggered cron calls to
+      # POST /api/run-daily (e.g. a Render Cron Job), instead of an admin session.
+      - key: CRON_SECRET
+        sync: false

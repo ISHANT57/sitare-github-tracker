@@ -1,0 +1,254 @@
+You are a senior full-stack engineer and system architect.
+
+Build a complete production-ready “GitHub Student Tracker Dashboard” optimized specifically for Replit deployment (single monorepo).
+
+---
+
+🎯 CORE OBJECTIVE:
+
+Automatically fetch all public members from the GitHub organization:
+https://github.com/Sitare-University
+
+Track their daily GitHub activity and display analytics via a modern dashboard.
+
+---
+
+⚙️ REPLIT CONSTRAINTS (CRITICAL):
+
+* Single project (backend + frontend in one repo)
+* Must run with ONE command: npm start
+* Use Replit Secrets for environment variables
+* Replit may sleep → cron must support manual trigger fallback
+
+---
+
+🏗️ TECH STACK:
+
+Frontend:
+
+* React (Vite)
+* Tailwind CSS
+* Recharts (for graphs)
+
+Backend:
+
+* Node.js + Express
+
+Database:
+
+* MongoDB Atlas (Mongoose)
+
+Scheduler:
+
+* node-cron
+
+HTTP:
+
+* Axios
+
+---
+
+📁 PROJECT STRUCTURE (STRICTLY FOLLOW):
+
+/project
+/backend
+server.js
+/config
+db.js
+/models
+Student.js
+Activity.js
+/routes
+studentRoutes.js
+/controllers
+studentController.js
+/services
+githubService.js
+/cron
+cronJobs.js
+/frontend
+index.html
+/src
+App.jsx
+main.jsx
+/pages
+Dashboard.jsx
+Leaderboard.jsx
+Profile.jsx
+/components
+Navbar.jsx
+StatsCard.jsx
+Chart.jsx
+package.json
+
+---
+
+📌 CORE FEATURES:
+
+1. 🔄 Organization Sync
+
+* Fetch all members from:
+  GET /orgs/Sitare-University/members
+* Handle pagination (per_page=100)
+* Store unique users in DB
+
+---
+
+2. 📊 Daily Activity Tracking
+
+* Fetch:
+  /users/:username/events
+* Extract:
+  commits
+  repos created
+  stars
+  languages
+* Store DAILY records (one per user per date)
+
+---
+
+3. 🏆 Leaderboard System
+   Score formula:
+   score = commits*2 + repos_created*5 + stars*3
+
+Provide:
+
+* Daily leaderboard
+* Overall leaderboard
+
+---
+
+4. 👤 Student Profile Page
+
+* GitHub avatar + info
+* Top repositories
+* Language usage
+* Activity graph
+
+---
+
+5. 📈 Dashboard
+
+* Total students
+* Active users today
+* Total commits today
+* Graphs (activity trends)
+
+---
+
+6. 🚨 Alerts System
+
+* Inactive > 3 days
+* Top performer today
+
+---
+
+🔄 BACKEND API:
+
+GET /sync-org → fetch org members
+GET /students → list all students
+GET /student/:username → detailed profile
+GET /leaderboard → ranking
+GET /stats → dashboard stats
+POST /run-cron → manually trigger cron job
+
+---
+
+⏰ CRON SYSTEM:
+
+* Runs every 24 hours
+* Steps:
+
+  1. Sync org members
+  2. Fetch all user activity
+  3. Store in DB
+
+⚠️ IMPORTANT:
+
+* Also expose manual trigger endpoint (/run-cron) for Replit sleep issue
+
+---
+
+🧠 DATABASE DESIGN:
+
+Student:
+
+* username (unique)
+* avatar
+* profile_url
+* createdAt
+
+Activity:
+
+* username
+* date
+* commits
+* repos_created
+* stars
+* languages (array)
+* UNIQUE(username, date)
+
+---
+
+🔐 ENV VARIABLES:
+
+GITHUB_TOKEN=your_token
+MONGO_URI=your_mongodb_uri
+
+---
+
+⚠️ CRITICAL ENGINEERING REQUIREMENTS:
+
+1. Handle GitHub API rate limits:
+
+   * Use token
+   * Add delay between requests
+   * Retry failed calls
+
+2. Handle pagination for org members
+
+3. Prevent duplicate activity entries
+
+4. Optimize performance:
+
+   * Batch API calls
+   * Cache responses if needed
+
+---
+
+🎨 FRONTEND REQUIREMENTS:
+
+* Clean SaaS-style UI
+* Sidebar navigation
+* Responsive design
+* Charts using Recharts
+
+Pages:
+
+* Dashboard
+* Leaderboard
+* Profile
+
+---
+
+🚀 DEPLOYMENT (REPLIT):
+
+* Serve frontend using Express static build
+* Use npm start to run backend + frontend
+* Ensure app runs without manual steps
+
+---
+
+📦 OUTPUT FORMAT (STRICT):
+
+1. Full backend code (modular)
+2. Full frontend code
+3. MongoDB schemas
+4. API integrations
+5. Cron job implementation
+6. Setup + run instructions
+
+---
+
+Generate clean, modular, scalable, production-level code with comments.
+Avoid placeholders. Provide complete working implementation.

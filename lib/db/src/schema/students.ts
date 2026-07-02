@@ -1,0 +1,37 @@
+import { pgTable, text, serial, integer, real, boolean, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const studentsTable = pgTable("students", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  username: text("username").notNull().unique(),
+  batch: text("batch").notNull(),
+  avatarUrl: text("avatar_url"),
+  bio: text("bio"),
+  totalCommits: integer("total_commits").notNull().default(0),
+  totalRepos: integer("total_repos").notNull().default(0),
+  totalStars: integer("total_stars").notNull().default(0),
+  totalPrs: integer("total_prs").notNull().default(0),
+  totalPrsMerged: integer("total_prs_merged").notNull().default(0),
+  score: real("score").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  lastSyncAt: timestamp("last_sync_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertStudentSchema = createInsertSchema(studentsTable).omit({
+  id: true,
+  totalCommits: true,
+  totalRepos: true,
+  totalStars: true,
+  totalPrs: true,
+  totalPrsMerged: true,
+  score: true,
+  isActive: true,
+  lastSyncAt: true,
+  createdAt: true,
+});
+
+export type InsertStudent = z.infer<typeof insertStudentSchema>;
+export type Student = typeof studentsTable.$inferSelect;

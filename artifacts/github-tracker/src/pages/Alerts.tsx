@@ -1,0 +1,157 @@
+import { useGetAlerts } from "@workspace/api-client-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AlertCircle, TrendingUp, Github, Calendar, RefreshCw, ExternalLink } from "lucide-react";
+import { Link } from "wouter";
+import { formatDistanceToNow, parseISO } from "date-fns";
+
+export default function Alerts() {
+  const { data: alerts, isLoading } = useGetAlerts();
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight">Alerts & Insights</h1>
+        <p className="text-muted-foreground">Actionable intelligence on student engagement and performance.</p>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Needs Attention */}
+        <Card className="border-destructive/30 shadow-sm shadow-destructive/5 overflow-hidden">
+          <div className="bg-destructive/10 px-6 py-4 border-b border-destructive/20 flex items-center">
+            <div className="bg-destructive text-destructive-foreground p-2 rounded-full mr-3">
+              <AlertCircle className="h-5 w-5" />
+            </div>
+            <div>
+              <CardTitle className="text-lg text-destructive">Needs Attention</CardTitle>
+              <CardDescription className="text-destructive/80">Students with 0 commits in the last 7 days</CardDescription>
+            </div>
+            <div className="ml-auto bg-destructive text-destructive-foreground font-mono font-bold text-lg px-3 py-1 rounded-md">
+              {isLoading ? "-" : alerts?.inactiveStudents?.length || 0}
+            </div>
+          </div>
+          <CardContent className="p-0">
+            {isLoading ? (
+              <div className="divide-y divide-border">
+                {[1,2,3].map(i => (
+                  <div key={i} className="p-4 flex items-center space-x-4">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="space-y-2 flex-1">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-24" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : alerts?.inactiveStudents && alerts.inactiveStudents.length > 0 ? (
+              <div className="divide-y divide-border bg-background">
+                {alerts.inactiveStudents.map((student) => (
+                  <div key={student.id} className="p-4 flex items-center justify-between hover:bg-muted/50 transition-colors group">
+                    <div className="flex items-center space-x-4">
+                      <Avatar className="h-10 w-10 border border-destructive/20">
+                        <AvatarImage src={student.avatarUrl || undefined} />
+                        <AvatarFallback>{student.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <Link href={`/students/${student.username}`} className="font-medium hover:text-primary transition-colors block">
+                          {student.name}
+                        </Link>
+                        <div className="flex items-center space-x-2 text-xs text-muted-foreground mt-1">
+                          <span className="bg-secondary px-1.5 py-0.5 rounded-sm">{student.batch}</span>
+                          <a href={`https://github.com/${student.username}`} target="_blank" rel="noreferrer" className="flex items-center hover:text-foreground hover:underline transition-colors">
+                            <Github className="mr-1 h-3 w-3" /> {student.username} <ExternalLink className="ml-0.5 h-2.5 w-2.5" />
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs text-muted-foreground flex items-center justify-end mb-1">
+                        <RefreshCw className="h-3 w-3 mr-1" /> Last Sync
+                      </div>
+                      <div className="text-sm font-medium">
+                        {student.lastSyncAt ? formatDistanceToNow(parseISO(student.lastSyncAt), { addSuffix: true }) : 'Never'}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-12 text-center text-muted-foreground flex flex-col items-center">
+                <div className="bg-green-500/10 text-green-500 p-4 rounded-full mb-4">
+                  <TrendingUp className="h-8 w-8" />
+                </div>
+                <h3 className="text-lg font-medium text-foreground mb-1">All Clear!</h3>
+                <p>All students have been active in the last 7 days.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Top Performers */}
+        <Card className="border-primary/30 shadow-sm shadow-primary/5 overflow-hidden">
+          <div className="bg-primary/10 px-6 py-4 border-b border-primary/20 flex items-center">
+            <div className="bg-primary text-primary-foreground p-2 rounded-full mr-3">
+              <TrendingUp className="h-5 w-5" />
+            </div>
+            <div>
+              <CardTitle className="text-lg text-primary">Top Performers</CardTitle>
+              <CardDescription className="text-primary/80">Highest scoring students this week</CardDescription>
+            </div>
+          </div>
+          <CardContent className="p-0">
+            {isLoading ? (
+              <div className="divide-y divide-border">
+                {[1,2,3].map(i => (
+                  <div key={i} className="p-4 flex items-center space-x-4">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="space-y-2 flex-1">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-24" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : alerts?.topPerformers && alerts.topPerformers.length > 0 ? (
+              <div className="divide-y divide-border bg-background">
+                {alerts.topPerformers.map((entry) => (
+                  <div key={entry.student.id} className="p-4 flex items-center justify-between hover:bg-muted/50 transition-colors group">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/20 text-primary text-xs font-bold font-mono border border-primary/30">
+                        {entry.rank}
+                      </div>
+                      <Avatar className="h-10 w-10 border border-primary/20">
+                        <AvatarImage src={entry.student.avatarUrl || undefined} />
+                        <AvatarFallback>{entry.student.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <Link href={`/students/${entry.student.username}`} className="font-medium hover:text-primary transition-colors block">
+                          {entry.student.name}
+                        </Link>
+                        <div className="flex items-center space-x-2 text-xs text-muted-foreground mt-1">
+                          <span className="bg-secondary px-1.5 py-0.5 rounded-sm">{entry.student.batch}</span>
+                          <a href={`https://github.com/${entry.student.username}`} target="_blank" rel="noreferrer" className="flex items-center hover:text-foreground hover:underline transition-colors">
+                            <Github className="mr-1 h-3 w-3" /> {entry.student.username} <ExternalLink className="ml-0.5 h-2.5 w-2.5" />
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Score</div>
+                      <div className="text-lg font-bold font-mono text-primary">{entry.score}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-12 text-center text-muted-foreground">
+                <TrendingUp className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                <p>Not enough data to determine top performers yet.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,284 @@
+You are a senior full-stack engineer and system architect.
+
+Build a complete production-ready “AI-Powered GitHub Student Tracker Dashboard” fully optimized for Replit deployment (single monorepo).
+
+---
+
+🎯 CORE OBJECTIVE:
+
+Create a system that automatically fetches all public members from the GitHub organization:
+https://github.com/Sitare-University
+
+Track their daily GitHub activity, store historical data using PostgreSQL, and generate AI-driven insights using Gemini API.
+
+---
+
+⚙️ REPLIT CONSTRAINTS (STRICT):
+
+* Entire project must run inside Replit
+* Single repository (backend + frontend combined)
+* Must run using ONE command: npm start
+* Use Replit Secrets for all environment variables
+* Provide manual cron trigger due to Replit sleep limitations
+
+---
+
+🏗️ TECH STACK:
+
+Frontend:
+
+* React (Vite)
+* Tailwind CSS
+* Recharts (graphs)
+
+Backend:
+
+* Node.js + Express
+
+Database:
+
+* PostgreSQL (via pg or Prisma)
+
+AI:
+
+* Gemini Pro API
+
+Scheduler:
+
+* node-cron
+
+HTTP Client:
+
+* Axios
+
+---
+
+📁 PROJECT STRUCTURE (STRICTLY FOLLOW):
+
+/project
+/backend
+server.js
+/config
+db.js
+/models (or prisma/)
+/routes
+/controllers
+/services
+githubService.js
+aiService.js
+/cron
+cronJobs.js
+/frontend
+index.html
+/src
+App.jsx
+main.jsx
+/pages
+Dashboard.jsx
+Leaderboard.jsx
+Profile.jsx
+/components
+Navbar.jsx
+StatsCard.jsx
+Chart.jsx
+package.json
+
+---
+
+📌 CORE FEATURES:
+
+1. 🔄 Organization Sync
+
+* Fetch members from:
+  GET /orgs/Sitare-University/members
+* Handle pagination
+* Insert new users into database (avoid duplicates)
+
+---
+
+2. 📊 Daily Activity Tracking (HISTORY REQUIRED)
+
+* Fetch:
+  /users/:username/events
+* Extract:
+  commits (PushEvent)
+  repos_created (CreateEvent)
+  stars (WatchEvent)
+* Store ONE record per user per day
+* Ensure UNIQUE(username, date)
+
+---
+
+3. 🏆 Leaderboard System
+   Score formula:
+   score = commits*2 + repos_created*5 + stars*3
+
+Provide:
+
+* Daily leaderboard
+* Weekly leaderboard (aggregation)
+
+---
+
+4. 👤 Student Profile Page
+
+* GitHub avatar + profile
+* Activity graph (date vs commits)
+* Language usage
+* AI insights
+
+---
+
+5. 📈 Dashboard
+
+* Total students
+* Active users today
+* Total commits today
+* Graphs using Recharts
+
+---
+
+6. 🤖 AI INSIGHTS (Gemini Pro)
+   For each student (weekly):
+
+* Performance summary
+* Strengths
+* Weaknesses
+* Suggestions
+
+Cache results in database (avoid repeated API calls)
+
+---
+
+7. 🚨 Alerts System
+
+* No activity for 3 days
+* Sudden spike in commits
+* Top performer
+
+---
+
+🔄 BACKEND API:
+
+GET /sync-org
+GET /students
+GET /student/:username
+GET /leaderboard
+GET /stats
+POST /run-cron
+
+---
+
+⏰ CRON SYSTEM:
+
+* Runs every 24 hours
+* Steps:
+
+  1. Sync organization members
+  2. Fetch user activity
+  3. Store in PostgreSQL
+  4. Generate AI insights (weekly)
+
+IMPORTANT:
+
+* Also implement manual trigger endpoint: /run-cron
+
+---
+
+🧠 DATABASE DESIGN (POSTGRESQL):
+
+Tables:
+
+students:
+
+* id
+* username (unique)
+* avatar_url
+* profile_url
+* created_at
+
+activities:
+
+* id
+* username
+* date
+* commits
+* repos_created
+* stars
+* languages (JSONB)
+* UNIQUE(username, date)
+
+insights:
+
+* username
+* week_start
+* summary
+* strengths
+* weaknesses
+* suggestions
+
+---
+
+🔐 ENV VARIABLES (REPLIT SECRETS):
+
+GITHUB_TOKEN=your_token
+DATABASE_URL=your_postgres_url
+GEMINI_API_KEY=your_key
+
+---
+
+⚠️ CRITICAL ENGINEERING REQUIREMENTS:
+
+1. Handle GitHub API rate limits:
+
+   * Use authentication token
+   * Add delay between requests
+   * Retry failed requests
+
+2. Handle pagination for organization members
+
+3. Prevent duplicate database entries
+
+4. Optimize performance:
+
+   * Batch processing
+   * Efficient SQL queries
+   * Indexes on username and date
+
+---
+
+🎨 FRONTEND REQUIREMENTS:
+
+* Clean SaaS-style UI (dark mode preferred)
+* Sidebar navigation
+* Responsive design
+
+Pages:
+
+* Dashboard
+* Leaderboard
+* Student Profile
+
+---
+
+🚀 DEPLOYMENT (REPLIT):
+
+* Serve frontend via Express static build
+* Ensure app runs with npm start
+* No manual setup steps required after environment variables
+
+---
+
+📦 OUTPUT FORMAT (STRICT):
+
+1. Complete backend code (modular, working)
+2. PostgreSQL schema or Prisma schema
+3. Complete frontend code
+4. API integration
+5. Cron job implementation
+6. Step-by-step setup instructions for Replit
+
+---
+
+Generate clean, modular, scalable, production-level code with comments.
+Do NOT leave placeholders. Provide complete working implementation.

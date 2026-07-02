@@ -1,0 +1,140 @@
+You are a senior full-stack engineer and system architect.
+
+Build a complete production-ready “Student GitHub Activity Tracker Dashboard” web application.
+
+🎯 OBJECTIVE:
+Create a system that tracks GitHub activity of multiple students daily and displays analytics, rankings, and insights.
+
+📌 CORE REQUIREMENTS:
+
+1. Accept input list of students (name, github username, batch)
+2. Fetch public GitHub data using GitHub REST API and GraphQL API
+3. Store DAILY activity data (commits, repos, stars, languages)
+4. Maintain historical tracking (date-wise records)
+5. Display analytics dashboard with graphs and rankings
+
+---
+
+🏗️ TECH STACK:
+Frontend:
+
+* React.js (with Vite)
+* Tailwind CSS
+* Chart.js or Recharts
+
+Backend:
+
+* Node.js + Express.js
+
+Database:
+
+* MongoDB (Mongoose)
+
+Scheduler:
+
+* node-cron (daily job)
+
+---
+
+📊 FEATURES TO IMPLEMENT:
+
+1. Dashboard Overview
+
+* Total students
+* Active students today
+* Total commits today
+
+2. Student Profile Page
+
+* GitHub stats
+* Top repositories
+* Language usage
+* Activity history graph
+
+3. Leaderboard System
+
+* Rank students by activity
+* Filters (daily / weekly / monthly)
+
+4. Daily Activity Tracking
+
+* Store activity per day
+* Show graphs
+
+5. Alerts System
+
+* Inactive students detection
+* Top performer highlight
+
+6. Smart Scoring System
+
+* Custom score formula based on commits, repos, stars
+
+7. Batch Comparison
+
+* Compare performance of batches
+
+8. Weekly Report Generator
+
+* Generate summary report
+
+---
+
+🔄 BACKEND LOGIC:
+
+* Create API:
+  GET /students
+  GET /student/:username
+  GET /leaderboard
+  GET /daily-stats
+
+* Fetch GitHub data:
+
+  * Use /users/:username/events
+  * Use GraphQL for contribution data
+
+* Store in MongoDB:
+
+  * Students collection
+  * Activity collection (date-based)
+
+---
+
+⏰ CRON JOB:
+
+* Runs daily
+* Fetch all student data
+* Store in DB
+
+---
+
+🎨 UI REQUIREMENTS:
+
+* Clean professional dashboard
+* Sidebar navigation
+* Graphs for activity trends
+* Leaderboard cards
+* Responsive design
+
+---
+
+⚠️ IMPORTANT:
+
+* Handle GitHub API rate limits
+* Add error handling
+* Use environment variables for API keys
+
+---
+
+📁 OUTPUT FORMAT:
+
+1. Folder structure
+2. Backend code (complete)
+3. Frontend code (complete)
+4. Database schema
+5. API integration
+6. Deployment steps
+
+---
+
+Generate everything step-by-step with clean, modular, scalable code.
