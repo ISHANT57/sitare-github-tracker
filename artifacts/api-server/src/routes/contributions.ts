@@ -1,24 +1,22 @@
 import { Router, type IRouter } from "express";
-import { db, studentsTable, dailyActivityTable } from "@workspace/db";
+import { db, dailyActivityTable } from "@workspace/db";
 import { eq, and, gte, lte } from "drizzle-orm";
-import { fetchContributionCalendar, calculateScore } from "../lib/github";
 import { logger } from "../lib/logger";
+import { config } from "../lib/config";
 import { getScoringWeights } from "../lib/scoringConfig";
 import { requireAdmin } from "../middlewares/requireAdmin";
+import { expensiveLimiter } from "../middlewares/security";
+import { backfillStudentContributions } from "../lib/contributions";
+import { findStudent, param } from "../lib/queries";
+import { audit } from "../lib/audit";
 
 const router: IRouter = Router();
 
-function isLeapYear(y: number) {
-  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-}
-
 function allDaysOfYear(year: number): string[] {
   const days: string[] = [];
-  const end = new Date(`${year}-12-31`);
-  const d = new Date(`${year}-01-01`);
-  while (d <= end) {
-    days.push(d.toISOString().split("T")[0]);
-    d.setDate(d.getDate() + 1);
+  const end = Date.UTC(year, 11, 31);
+  for (let t = Date.UTC(year, 0, 1); t <= end; t += 86_400_000) {
+    days.push(new Date(t).toISOString().slice(0, 10));
   }
   return days;
 }
@@ -30,10 +28,11 @@ function allDaysOfYear(year: number): string[] {
  * Also returns total, weeks, and longest streak.
  */
 router.get("/students/:username/contributions", async (req, res): Promise<void> => {
-  const { username } = req.params;
-  const year = parseInt(req.query.year as string) || new Date().getFullYear();
+  const currentYear = new Date().getFullYear();
+  const requestedYear = parseInt(req.query.year as string, 10);
+  const year = requestedYear >= 2008 && requestedYear <= currentYear ? requestedYear : currentYear;
 
-  const [student] = await db.select().from(studentsTable).where(eq(studentsTable.username, username));
+  const student = await findStudent(param(req.params.username));
   if (!student) {
     res.status(404).json({ error: "Student not found" });
     return;
@@ -81,100 +80,39 @@ router.get("/students/:username/contributions", async (req, res): Promise<void> 
   }
 
   // Available years: from 2022 to current year
-  const currentYear = new Date().getFullYear();
   const availableYears = Array.from({ length: currentYear - 2021 }, (_, i) => 2022 + i).reverse();
 
   res.json({ year, calendar, total, activeDays, longestStreak: longest, availableYears });
 });
 
 /**
- * POST /students/:username/contributions/backfill
- *
- * Fetches the GitHub GraphQL contribution calendar for the given years
- * and stores/updates daily_activity rows.
- *
- * Body: { years?: number[] }  defaults to [currentYear, currentYear-1, currentYear-2]
+ * POST /students/:username/contributions/backfill  { years?: number[] }
+ * Backfill one student's history from the GitHub contribution calendar.
  */
-router.post("/students/:username/contributions/backfill", requireAdmin, async (req, res): Promise<void> => {
-  const username = Array.isArray(req.params.username) ? req.params.username[0] : req.params.username;
-  const currentYear = new Date().getFullYear();
-  const years: number[] = (req.body as { years?: number[] }).years ?? [currentYear, currentYear - 1, currentYear - 2];
-
-  const [student] = await db.select().from(studentsTable).where(eq(studentsTable.username, username));
+router.post("/students/:username/contributions/backfill", requireAdmin, expensiveLimiter, async (req, res): Promise<void> => {
+  const student = await findStudent(param(req.params.username));
   if (!student) {
     res.status(404).json({ error: "Student not found" });
     return;
   }
-
-  res.json({ success: true, message: `Backfilling contributions for ${years.join(", ")}`, username });
-
-  let totalUpserted = 0;
-  const weights = await getScoringWeights();
-
-  for (const year of years) {
-    try {
-      const calMap = await fetchContributionCalendar(username, year);
-      if (calMap.size === 0) {
-        logger.info({ username, year }, "No contribution data returned");
-        continue;
-      }
-
-      for (const [date, count] of calMap) {
-        if (count === 0) continue; // skip empty days to avoid bloating DB
-
-        const [existing] = await db
-          .select()
-          .from(dailyActivityTable)
-          .where(and(eq(dailyActivityTable.studentId, student.id), eq(dailyActivityTable.date, date)));
-
-        if (existing) {
-          // Only upgrade if the GraphQL count is higher (it's the ground truth)
-          if (count > existing.commits) {
-            await db.update(dailyActivityTable)
-              .set({ commits: count, score: calculateScore(count, existing.reposCreated, existing.starsReceived, existing.pullRequests, existing.issuesOpened, weights) })
-              .where(eq(dailyActivityTable.id, existing.id));
-            totalUpserted++;
-          }
-        } else {
-          await db.insert(dailyActivityTable).values({
-            studentId: student.id,
-            date,
-            commits: count,
-            reposCreated: 0,
-            starsReceived: 0,
-            pullRequests: 0,
-            issuesOpened: 0,
-            score: calculateScore(count, 0, 0, 0, 0, weights),
-            languages: [],
-          }).onConflictDoNothing();
-          totalUpserted++;
-        }
-      }
-
-      logger.info({ username, year, upserted: totalUpserted }, "Contribution calendar backfilled");
-      await new Promise((r) => setTimeout(r, 300));
-    } catch (err) {
-      logger.error({ err, username, year }, "Contribution backfill failed for year");
-    }
+  if (!config.githubToken) {
+    res.status(400).json({ error: "Backfill needs GITHUB_TOKEN (GitHub's GraphQL API requires a token)." });
+    return;
   }
+  const currentYear = new Date().getFullYear();
+  const requested = (req.body as { years?: unknown })?.years;
+  const years = Array.isArray(requested)
+    ? requested.filter((y): y is number => Number.isInteger(y) && y >= 2008 && y <= currentYear).slice(0, 5)
+    : [currentYear, currentYear - 1, currentYear - 2];
 
-  // Recalculate overall totals
+  await audit(req, "contributions.backfill", student.username, { years });
+  res.status(202).json({ success: true, message: `Backfilling contributions for ${years.join(", ")}`, username: student.username });
+
   try {
-    const allActivity = await db.select().from(dailyActivityTable).where(eq(dailyActivityTable.studentId, student.id));
-    const totalCommits = allActivity.reduce((s, a) => s + a.commits, 0);
-    const totalPRs = allActivity.reduce((s, a) => s + a.pullRequests, 0);
-    const totalIssues = allActivity.reduce((s, a) => s + a.issuesOpened, 0);
-
-    const [s] = await db.select().from(studentsTable).where(eq(studentsTable.id, student.id));
-    if (s) {
-      await db.update(studentsTable)
-        .set({ totalCommits, score: calculateScore(totalCommits, s.totalRepos, s.totalStars, totalPRs, totalIssues, weights) })
-        .where(eq(studentsTable.id, student.id));
-    }
-
-    logger.info({ username, totalUpserted, years }, "Contribution backfill complete");
+    const days = await backfillStudentContributions(student, years, await getScoringWeights());
+    logger.info({ username: student.username, years, days }, "Contribution backfill complete");
   } catch (err) {
-    logger.error({ err, username }, "Contribution backfill recalc failed");
+    logger.error({ err, username: student.username }, "Contribution backfill failed");
   }
 });
 

@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
-import { db, studentsTable, dailyActivityTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, dailyActivityTable } from "@workspace/db";
+import { inArray } from "drizzle-orm";
+import { findStudent } from "../lib/queries";
+import { dateStrOf } from "../lib/dateUtils";
 
 const router: IRouter = Router();
 
@@ -22,18 +24,14 @@ router.get("/compare", async (req, res): Promise<void> => {
     return;
   }
 
-  // Fetch both students in parallel
-  const [students, allActivity] = await Promise.all([
-    db.select().from(studentsTable),
-    db.select().from(dailyActivityTable),
-  ]);
-
-  const s1 = students.find((s) => s.username.toLowerCase() === user1.toLowerCase());
-  const s2 = students.find((s) => s.username.toLowerCase() === user2.toLowerCase());
+  const [s1, s2] = await Promise.all([findStudent(user1), findStudent(user2)]);
 
   if (!s1) { res.status(404).json({ error: `Student '${user1}' not found` }); return; }
   if (!s2) { res.status(404).json({ error: `Student '${user2}' not found` }); return; }
 
+  const allActivity = (
+    await db.select().from(dailyActivityTable).where(inArray(dailyActivityTable.studentId, [s1.id, s2.id]))
+  ).map((a) => ({ ...a, date: dateStrOf(a.date) }));
   const activity1 = allActivity.filter((a) => a.studentId === s1.id);
   const activity2 = allActivity.filter((a) => a.studentId === s2.id);
 

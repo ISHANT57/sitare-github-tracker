@@ -1,3 +1,5 @@
+import { config } from "./config";
+
 /**
  * Centralized date helpers. All "what day is it" logic in the app should go
  * through here instead of ad-hoc `new Date().toISOString().split("T")[0]`,
@@ -9,7 +11,7 @@
  * resolve in the deployment's local time. Defaults to UTC.
  */
 
-export const APP_TIMEZONE = process.env.APP_TIMEZONE || "UTC";
+export const APP_TIMEZONE = config.timezone;
 
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 

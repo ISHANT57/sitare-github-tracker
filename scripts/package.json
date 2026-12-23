@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "hello": "tsx ./src/hello.ts",
     "seed:classmates": "tsx ./src/seedClassmates.ts",
     "recalc:scores": "tsx ./src/recalcScores.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"

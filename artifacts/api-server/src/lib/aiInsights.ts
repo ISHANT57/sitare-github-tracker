@@ -1,6 +1,7 @@
 import { db, studentsTable, dailyActivityTable, insightsTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
-import { ai } from "./ai";
+import { eq, and, gte } from "drizzle-orm";
+import { daysAgoStr } from "./dateUtils";
+import { ai, AI_MODEL } from "./ai";
 import { logger } from "./logger";
 
 function getWeekStart(): string {
@@ -69,7 +70,7 @@ Be specific, encouraging, and data-driven. Focus on what the numbers reveal abou
   let raw = "";
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: AI_MODEL,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: {
         maxOutputTokens: 8192,
@@ -165,11 +166,8 @@ export async function generateWeeklyReport(): Promise<WeeklyReport> {
   weeklyReportGenerating = true;
   try {
     const students = await db.select().from(studentsTable);
-    const allActivity = await db.select().from(dailyActivityTable);
-
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 7);
-    const cutoffStr = cutoff.toISOString().split("T")[0];
+    const cutoffStr = daysAgoStr(7);
+    const allActivity = await db.select().from(dailyActivityTable).where(gte(dailyActivityTable.date, cutoffStr));
 
     const recent = allActivity.filter((a) => {
       const d = typeof a.date === "string" ? a.date : (a.date as Date).toISOString().split("T")[0];
@@ -226,7 +224,7 @@ Provide JSON with exactly:
     let raw = "";
     try {
       const resp = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: AI_MODEL,
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         config: { maxOutputTokens: 1024, responseMimeType: "application/json" },
       });
@@ -254,13 +252,11 @@ export async function generatePeerRecommendations(username: string) {
   if (!student) throw new Error(`Student ${username} not found`);
 
   const allStudents = await db.select().from(studentsTable);
-  const allActivity = await db.select().from(dailyActivityTable);
+  const cutoffStr = daysAgoStr(30);
+  const allActivity = await db.select().from(dailyActivityTable).where(gte(dailyActivityTable.date, cutoffStr));
 
   const getDateStr = (a: { date: string | Date }) =>
     typeof a.date === "string" ? a.date : (a.date as Date).toISOString().split("T")[0];
-
-  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
-  const cutoffStr = cutoff.toISOString().split("T")[0];
 
   const studentActs = allActivity.filter((a) => a.studentId === student.id && getDateStr(a) >= cutoffStr);
   const myLangs = new Set<string>();
@@ -291,7 +287,7 @@ Respond ONLY in JSON:
   let raw = "";
   try {
     const resp = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: AI_MODEL,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: { maxOutputTokens: 512, responseMimeType: "application/json" },
     });

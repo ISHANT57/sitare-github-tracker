@@ -39,6 +39,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { YearlyHeatmap } from "@/components/YearlyHeatmap";
+import { StudentInsights } from "@/components/StudentInsights";
 import { BadgeCollection } from "@/components/BadgeCollection";
 import { SkillRatings } from "@/components/SkillRatings";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
@@ -465,6 +466,8 @@ export default function StudentProfile() {
               {username && <YearlyHeatmap username={username} />}
             </CardContent>
           </Card>
+
+          {username && <StudentInsights username={username} />}
 
           <div className="grid md:grid-cols-2 gap-6">
             {/* Top Repositories */}

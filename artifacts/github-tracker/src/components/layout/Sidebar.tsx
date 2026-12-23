@@ -1,29 +1,33 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Trophy, Users, Bell, Activity, GitCompare, LayoutGrid } from "lucide-react";
+import { LayoutDashboard, Trophy, Users, Bell, Activity, GitCompare, LayoutGrid, BarChart3, Settings } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { AuthWidget } from "./AuthWidget";
 
 const navigation = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
+  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { name: "Students", href: "/students", icon: Users },
   { name: "Batches", href: "/batches", icon: LayoutGrid },
   { name: "Compare", href: "/compare", icon: GitCompare },
+  { name: "Analytics", href: "/analytics", icon: BarChart3 },
   { name: "Alerts", href: "/alerts", icon: Bell },
 ];
 
 export function Sidebar() {
   const [location] = useLocation();
+  const { isAdmin } = useAuth();
+  const items = isAdmin ? [...navigation, { name: "Admin", href: "/admin", icon: Settings }] : navigation;
 
   return (
     <div className="flex h-screen w-64 flex-col bg-card border-r border-border">
-      <div className="flex h-16 shrink-0 items-center px-6 border-b border-border">
+      <Link href="/" className="flex h-16 shrink-0 items-center px-6 border-b border-border hover:bg-muted/40">
         <Activity className="h-6 w-6 text-primary mr-2" />
-        <span className="font-mono font-bold tracking-tight">GIT_TRACKER</span>
-      </div>
+        <span className="font-mono font-bold tracking-tight">SITARE_TRACKER</span>
+      </Link>
       <nav className="flex flex-1 flex-col p-4 space-y-1">
-        {navigation.map((item) => {
-          const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+        {items.map((item) => {
+          const isActive = location === item.href || location.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.name}
@@ -49,7 +53,7 @@ export function Sidebar() {
       </nav>
       <div className="p-4 border-t border-border space-y-3">
         <AuthWidget />
-        <div className="text-xs text-muted-foreground font-mono">v0.1.0-alpha</div>
+        <div className="text-xs text-muted-foreground font-mono">v1.0.0</div>
       </div>
     </div>
   );

@@ -1,40 +1,31 @@
 import { Router, type IRouter } from "express";
-import { db, studentsTable, dailyActivityTable } from "@workspace/db";
-import { calculateScore, fetchContributionCalendar, DEFAULT_SCORING_WEIGHTS, type ScoringWeights } from "../lib/github.js";
-import { eq, and, gte, lte } from "drizzle-orm";
-import { logger } from "../lib/logger.js";
-import { startSync, tickSync, finishSync, getSyncState } from "../lib/syncState.js";
-import { getScoringWeights, setScoringWeights } from "../lib/scoringConfig.js";
-import { requireAdmin } from "../middlewares/requireAdmin.js";
+import { desc, eq, sql } from "drizzle-orm";
+import { db, studentsTable, dailyActivityTable, syncRunsTable, auditLogTable, pingDatabase } from "@workspace/db";
+import { DEFAULT_SCORING_WEIGHTS, getRateLimitSnapshot, type ScoringWeights } from "../lib/github";
+import { logger } from "../lib/logger";
+import { config } from "../lib/config";
+import { tryStartSync, tickSync, finishSync, getSyncState, recordRunStart, recordRunEnd, setSyncTotal } from "../lib/syncState";
+import { getScoringWeights, setScoringWeights } from "../lib/scoringConfig";
+import { requireAdmin } from "../middlewares/requireAdmin";
+import { expensiveLimiter } from "../middlewares/security";
+import { runConcurrent } from "../lib/sync";
+import { backfillStudentContributions } from "../lib/contributions";
+import { isAiConfigured } from "../lib/ai";
+import { audit } from "../lib/audit";
 
 const router: IRouter = Router();
 
-/**
- * GET/PUT /admin/scoring-config
- * Instructor-tunable weights for the scoring formula
- * (score = commits*commitWeight + stars*starWeight + prs*prWeight + issues*issueWeight).
- * Changing this only affects scores computed AFTER the change — run
- * POST /admin/recalculate afterward to re-price existing daily activity rows.
- */
 router.get("/admin/scoring-config", async (_req, res): Promise<void> => {
-  const weights = await getScoringWeights();
-  res.json({ weights, defaults: DEFAULT_SCORING_WEIGHTS });
+  res.json({ weights: await getScoringWeights(), defaults: DEFAULT_SCORING_WEIGHTS });
 });
 
 router.put("/admin/scoring-config", requireAdmin, async (req, res): Promise<void> => {
-  const body = req.body as Partial<ScoringWeights>;
-  const isFiniteNonNegative = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
-
-  if (
-    !isFiniteNonNegative(body.commitWeight) ||
-    !isFiniteNonNegative(body.starWeight) ||
-    !isFiniteNonNegative(body.prWeight) ||
-    !isFiniteNonNegative(body.issueWeight)
-  ) {
-    res.status(400).json({ error: "commitWeight, starWeight, prWeight, issueWeight must all be non-negative numbers" });
+  const body = (req.body ?? {}) as Partial<ScoringWeights>;
+  const ok = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100;
+  if (!ok(body.commitWeight) || !ok(body.starWeight) || !ok(body.prWeight) || !ok(body.issueWeight)) {
+    res.status(400).json({ error: "commitWeight, starWeight, prWeight and issueWeight must be numbers from 0 to 100" });
     return;
   }
-
   const weights: ScoringWeights = {
     commitWeight: body.commitWeight,
     starWeight: body.starWeight,
@@ -42,151 +33,130 @@ router.put("/admin/scoring-config", requireAdmin, async (req, res): Promise<void
     issueWeight: body.issueWeight,
   };
   const row = await setScoringWeights(weights);
+  await audit(req, "scoring.update", null, { ...weights });
   logger.info({ weights }, "Scoring config updated");
   res.json({ success: true, weights: row });
 });
 
+/**
+ * POST /admin/recalculate
+ * Re-price every stored day with the current weights, then every student's
+ * total, in two set-based SQL statements (fast even with years of history).
+ */
 router.post("/admin/recalculate", requireAdmin, async (req, res): Promise<void> => {
-  const students = await db.select().from(studentsTable);
-  const allActivity = await db.select().from(dailyActivityTable);
-  const weights = await getScoringWeights();
+  const w = await getScoringWeights();
+  await db.transaction(async (tx) => {
+    await tx.update(dailyActivityTable).set({
+      score: sql`${dailyActivityTable.commits} * ${w.commitWeight}::real + ${dailyActivityTable.pullRequests} * ${w.prWeight}::real + ${dailyActivityTable.issuesOpened} * ${w.issueWeight}::real`,
+    });
+    await tx.execute(sql`
+      update ${studentsTable} s set
+        score = round((coalesce(a.score, 0) + s.total_stars * ${w.starWeight}::real)::numeric, 2),
+        total_commits = coalesce(a.commits, 0),
+        total_prs = coalesce(a.prs, 0),
+        total_prs_merged = coalesce(a.merged, 0)
+      from (select s2.id, sum(d.score) as score, sum(d.commits) as commits, sum(d.pull_requests) as prs, sum(d.pull_requests_merged) as merged
+            from ${studentsTable} s2 left join ${dailyActivityTable} d on d.student_id = s2.id group by s2.id) a
+      where a.id = s.id`);
+  });
+  const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(studentsTable);
+  await audit(req, "scoring.recalculate", null, { ...w });
+  req.log.info({ students: count }, "Score recalculation complete");
+  res.json({ success: true, studentsUpdated: count, message: `Recalculated scores for ${count} students.` });
+});
 
-  let studentsUpdated = 0;
-
-  for (const student of students) {
-    const rows = allActivity.filter((a) => a.studentId === student.id);
-
-    let newTotal = 0;
-    for (const row of rows) {
-      const newScore = calculateScore(
-        row.commits,
-        row.reposCreated,
-        row.starsReceived,
-        row.pullRequests,
-        row.issuesOpened,
-        weights,
-      );
-      newTotal += newScore;
-    }
-
-    if (newTotal !== student.score) {
-      await db
-        .update(studentsTable)
-        .set({ score: newTotal })
-        .where(eq(studentsTable.id, student.id));
-      studentsUpdated++;
-    }
+/** POST /admin/backfill-contributions: last + current year of contribution calendars for everyone. */
+router.post("/admin/backfill-contributions", requireAdmin, expensiveLimiter, async (req, res): Promise<void> => {
+  if (!config.githubToken) {
+    res.status(400).json({ error: "Backfill needs GITHUB_TOKEN (GitHub's GraphQL API requires a token)." });
+    return;
   }
+  const currentYear = new Date().getFullYear();
+  const years = [currentYear - 1, currentYear];
+  if (!tryStartSync("contributions", `Backfilling contributions (${years.join(", ")})`, 0)) {
+    res.status(409).json({ success: false, message: "A sync is already running." });
+    return;
+  }
+  await audit(req, "contributions.backfill_all", null, { years });
+  res.status(202).json({ success: true, message: `Contribution backfill started (years: ${years.join(", ")}).` });
 
-  req.log.info({ studentsUpdated }, "Score recalculation complete");
+  void (async () => {
+    let runId: number | null = null;
+    let ok = 0;
+    let failed = 0;
+    try {
+      const students = await db.select().from(studentsTable).where(eq(studentsTable.isActive, true));
+      const weights = await getScoringWeights();
+      runId = await recordRunStart("contributions", `manual:${req.session?.login ?? "admin"}`, students.length);
+      setSyncTotal(students.length);
+      await runConcurrent(
+        students.map((s) => async () => {
+          try {
+            await backfillStudentContributions(s, years, weights);
+            ok++;
+            tickSync(true);
+          } catch (err) {
+            failed++;
+            tickSync(false);
+            logger.error({ err, username: s.username }, "Backfill failed for student");
+          }
+        }),
+        4,
+      );
+      await recordRunEnd(runId, { succeeded: ok, failed });
+    } catch (err) {
+      await recordRunEnd(runId, { succeeded: ok, failed, error: err instanceof Error ? err.message : String(err) });
+      logger.error({ err }, "Bulk contribution backfill failed");
+    } finally {
+      finishSync();
+    }
+  })();
+});
+
+/** GET /admin/status: everything an operator wants on one screen. */
+router.get("/admin/status", requireAdmin, async (_req, res): Promise<void> => {
+  const [database, [counts], [lastRun], [lastSuccess]] = await Promise.all([
+    pingDatabase(),
+    db
+      .select({
+        students: sql<number>`count(*)::int`,
+        active: sql<number>`count(*) filter (where ${studentsTable.isActive})::int`,
+        neverSynced: sql<number>`count(*) filter (where ${studentsTable.lastSyncAt} is null)::int`,
+        oldestSync: sql<string | null>`min(${studentsTable.lastSyncAt})::text`,
+      })
+      .from(studentsTable),
+    db.select().from(syncRunsTable).orderBy(desc(syncRunsTable.startedAt)).limit(1),
+    db.select().from(syncRunsTable).where(eq(syncRunsTable.status, "success")).orderBy(desc(syncRunsTable.startedAt)).limit(1),
+  ]);
+  const [{ rows }] = await db.select({ rows: sql<number>`count(*)::int` }).from(dailyActivityTable);
 
   res.json({
-    success: true,
-    studentsUpdated,
-    message: `Recalculated scores for ${students.length} students (${studentsUpdated} updated).`,
+    database,
+    sync: getSyncState(),
+    lastRun: lastRun ?? null,
+    lastSuccessfulRun: lastSuccess ?? null,
+    schedule: { cron: config.syncCron, timezone: config.timezone },
+    githubRateLimit: getRateLimitSnapshot(),
+    features: {
+      githubToken: Boolean(config.githubToken),
+      oauth: Boolean(config.oauthClientId && config.oauthClientSecret),
+      ai: isAiConfigured(),
+      webhook: Boolean(config.webhookSecret),
+      cronSecret: Boolean(config.cronSecret),
+    },
+    data: { ...counts, activityRows: rows },
+    org: config.githubOrg,
   });
 });
 
-/**
- * POST /api/admin/backfill-contributions
- * Backfills GitHub GraphQL contribution calendar for ALL students
- * across multiple years (up to 5 concurrent students at a time).
- * Returns immediately; runs in background.
- */
-router.post("/admin/backfill-contributions", requireAdmin, async (req, res): Promise<void> => {
-  const currentYear = new Date().getFullYear();
-  const years = [currentYear - 1, currentYear]; // e.g. [2025, 2026]
+router.get("/admin/sync-runs", requireAdmin, async (req, res): Promise<void> => {
+  const limit = Math.min(parseInt(req.query.limit as string, 10) || 25, 200);
+  res.json(await db.select().from(syncRunsTable).orderBy(desc(syncRunsTable.startedAt)).limit(limit));
+});
 
-  res.json({
-    success: true,
-    message: `Contribution backfill started for all students (years: ${years.join(", ")}).`,
-  });
-
-  // Run entirely in background after response is sent
-  setImmediate(async () => {
-    const students = await db.select().from(studentsTable);
-    const weights = await getScoringWeights();
-    logger.info({ count: students.length, years }, "Bulk contribution backfill started");
-
-    startSync("contributions", `Backfilling contributions (${years.join(", ")})`, students.length);
-
-    let totalUpserted = 0;
-
-    const CONCURRENCY = 5;
-    const queue = [...students];
-
-    async function worker() {
-      while (queue.length > 0) {
-        const student = queue.shift();
-        if (!student) break;
-        let studentOk = true;
-
-        try {
-          for (const year of years) {
-            const calMap = await fetchContributionCalendar(student.username, year);
-            if (calMap.size === 0) continue;
-
-            const startDate = `${year}-01-01`;
-            const endDate = `${year}-12-31`;
-
-            const existingRows = await db
-              .select()
-              .from(dailyActivityTable)
-              .where(
-                and(
-                  eq(dailyActivityTable.studentId, student.id),
-                  gte(dailyActivityTable.date, startDate),
-                  lte(dailyActivityTable.date, endDate)
-                )
-              );
-
-            const existingMap = new Map(existingRows.map((r) => [
-              typeof r.date === "string" ? r.date : (r.date as Date).toISOString().split("T")[0],
-              r,
-            ]));
-
-            for (const [dateStr, contributionCount] of calMap) {
-              if (contributionCount === 0) continue; // skip zero-contribution days
-
-              const existing = existingMap.get(dateStr);
-              const score = calculateScore(contributionCount, 0, 0, 0, 0, weights);
-
-              if (existing) {
-                if (contributionCount > existing.commits) {
-                  await db
-                    .update(dailyActivityTable)
-                    .set({ commits: contributionCount, score })
-                    .where(eq(dailyActivityTable.id, existing.id));
-                  totalUpserted++;
-                }
-              } else {
-                await db.insert(dailyActivityTable).values({
-                  studentId: student.id,
-                  date: dateStr,
-                  commits: contributionCount,
-                  reposCreated: 0,
-                  starsReceived: 0,
-                  pullRequests: 0,
-                  issuesOpened: 0,
-                  score,
-                  languages: [],
-                }).onConflictDoNothing();
-                totalUpserted++;
-              }
-            }
-          }
-          tickSync(studentOk);
-        } catch (err) {
-          logger.error({ err, username: student.username }, "Backfill failed for student");
-          tickSync(false);
-        }
-      }
-    }
-
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    finishSync();
-    logger.info({ totalUpserted }, "Bulk contribution backfill complete");
-  });
+router.get("/admin/audit-log", requireAdmin, async (req, res): Promise<void> => {
+  const limit = Math.min(parseInt(req.query.limit as string, 10) || 50, 500);
+  res.json(await db.select().from(auditLogTable).orderBy(desc(auditLogTable.createdAt)).limit(limit));
 });
 
 export default router;

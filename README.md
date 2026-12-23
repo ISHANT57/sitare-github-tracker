@@ -1,122 +1,129 @@
-# Sitare GitHub Activity Tracker
+# Sitare GitHub Tracker
 
-A dashboard that tracks the daily GitHub activity of Sitare University students and turns it into scores, leaderboards and alerts.
+GitHub intelligence for every student. The tracker syncs each student's GitHub activity every day, stores a per-day history in PostgreSQL, and turns it into fair leaderboards, explainable at-risk alerts, cohort analytics and per-student insights.
 
 **Live:** https://sitare-github-tracking-system.onrender.com/
 
+![CI](https://github.com/ISHANT57/sitare-github-tracker/actions/workflows/ci.yml/badge.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Drizzle-4169E1?logo=postgresql&logoColor=white)
-
-## Overview
-
-The app keeps a list of students (GitHub usernames grouped into batches), pulls their public activity from the GitHub API every day, and stores a per-day history of commits, pull requests, issues and stars in PostgreSQL. From that history it computes scores, streaks, rankings and inactivity alerts. Anyone can view the dashboards; changes such as adding students, triggering syncs or tuning scoring require signing in with GitHub as an admin.
 
 ## Features
 
-- **Dashboard** with headline stats, recent activity charts, top performers and students who need attention.
-- **Leaderboard** by daily, weekly, monthly or all-time score, filterable by batch, with CSV export.
-- **Student profiles**: repos, languages, 30-day activity, streaks, yearly contribution heatmap, badges, skill ratings and weekly commit/PR goals.
-- **Batches and Compare** pages for side-by-side comparison of batches and students.
-- **Alerts** page for inactive students, and most-improved / most-declined lists on the dashboard.
-- **Configurable scoring**: default score is `commits×2 + stars×3 + PRs×4 + issues×1`; admins can change the weights from the dashboard.
-- **Organization sync**: imports members of the `Sitare-University` GitHub organization as students.
-- **AI insights (optional)**: per-student insights, a weekly report, peer recommendations and a natural-language "ask about the data" box, using Google Gemini.
-- **Automatic syncing**: a daily cron job at 02:00 server time, an optional `POST /api/run-daily` endpoint for external schedulers, and an optional GitHub push webhook for near-real-time updates.
-- **GitHub OAuth login** with an admin allow-list for all write actions.
+| Area | What you get |
+| --- | --- |
+| **Landing page** | Public home page at `/` with live numbers from the deployment |
+| **Dashboard** | Headline stats, daily activity, top performers, students who need attention |
+| **Analytics** | Engagement funnel, commit distribution, Gini inequality and top-10% share, PR merge rate, 12-week active-student trend, consistency leaders, explainable at-risk list (CSV export), per-batch health |
+| **Leaderboard** | Daily / weekly / monthly / all-time, batch filter, **real rank movement** versus the previous period, CSV export |
+| **Student profile** | Repos, languages, yearly heatmap, streaks, badges, skill ratings, weekly goals, and an insights card: consistency, longest streak, best day, weekday pattern, 12-week trend, cohort percentile, PR merge rate |
+| **Batches & Compare** | Batch trends and comparisons; head-to-head student comparison |
+| **Alerts** | Inactive students, most improved / most declined |
+| **Admin** | System status (DB, GitHub quota, last successful sync, enabled integrations), persisted sync history, append-only audit log, bulk roster import |
+| **AI (optional)** | Per-student insights, weekly class report, study-partner suggestions, natural-language questions (Gemini) |
+| **Syncing** | Built-in cron (timezone aware), external cron endpoint, GitHub push webhook, manual buttons; one global lock so jobs never overlap |
 
-## Tech stack
-
-- **Frontend:** React, Vite, Tailwind CSS, shadcn/ui (Radix), Recharts, Wouter, TanStack Query
-- **Backend:** Node.js, Express 5, node-cron, Pino
-- **Database:** PostgreSQL with Drizzle ORM
-- **API contract:** OpenAPI spec with Orval-generated React Query hooks and Zod schemas
-- **AI:** Google Gemini (`@google/genai`)
-- **Tooling:** pnpm workspaces, TypeScript, esbuild, Vitest
-- **Hosting:** Render (`render.yaml`)
-
-## How it works
+## Architecture
 
 ```mermaid
 flowchart LR
-    GH[GitHub REST + GraphQL API] -->|daily cron / admin sync / webhook| API[Express API]
+    GH[GitHub REST + GraphQL] -->|cron / webhook / admin| API[Express API]
     API --> DB[(PostgreSQL)]
     API -->|optional| GEM[Gemini]
-    UI[React dashboard] -->|/api| API
+    UI[React SPA] -->|/api| API
 ```
 
-The API server fetches each student's profile, repositories and public events from the GitHub REST API and stores daily activity rows. With a `GITHUB_TOKEN` set it also reads the contribution calendar through the GraphQL API and gets a much higher rate limit. All statistics, leaderboards and alerts are computed from the stored history. In production the same Express server also serves the built React app.
-
-## Getting started
-
-### Prerequisites
-
-- Node.js 24 (the start script uses `--env-file-if-exists`, which needs Node 22.9 or later)
-- pnpm (installing with npm or yarn is blocked)
-- A PostgreSQL database
-
-### Install
-
-```bash
-git clone https://github.com/ISHANT57/sitare-github-tracker.git
-cd sitare-github-tracker
-pnpm install
-```
-
-### Environment variables
-
-Copy `artifacts/api-server/.env.example` to `artifacts/api-server/.env` and fill it in. The API server loads that file on start.
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` or `NEON_DATABASE_URL` | Yes | PostgreSQL connection string |
-| `PORT` | Yes | Port for the API server |
-| `NODE_ENV` | Yes | Set to `production` to serve the built frontend from the API server |
-| `SESSION_SECRET` | For login | Signs the session cookie |
-| `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET` | For login | GitHub OAuth App; callback URL is `<your origin>/api/auth/github/callback` |
-| `ADMIN_GITHUB_USERNAMES` | For admin actions | Comma-separated GitHub usernames allowed to make changes |
-| `PUBLIC_APP_URL` | No | Public URL used to build the OAuth redirect |
-| `GITHUB_TOKEN` | No | Raises GitHub rate limits and enables contribution calendars |
-| `GEMINI_API_KEY` | No | Enables AI insights and AI queries |
-| `APP_TIMEZONE` | No | IANA timezone used for "today" (defaults to UTC) |
-| `CRON_SECRET` | No | Bearer secret for `POST /api/run-daily` |
-| `GITHUB_WEBHOOK_SECRET` | No | Enables `POST /api/webhooks/github` |
-
-### Run locally
-
-```bash
-# 1. Create the database tables (drizzle-kit reads DATABASE_URL from the shell, not from .env)
-DATABASE_URL=<your connection string> pnpm --filter @workspace/db run push
-
-# 2. Build the frontend and the API server
-BASE_PATH=/ PORT=3000 pnpm --filter @workspace/github-tracker run build
-pnpm --filter @workspace/api-server run build
-
-# 3. Start the server (serves the API under /api and the dashboard at /)
-pnpm --filter @workspace/api-server run start
-```
-
-Then open `http://localhost:<PORT>`. To populate students, sign in as an admin and use the dashboard's sync controls, or add students individually.
-
-Other useful commands:
-
-```bash
-pnpm run typecheck                                  # typecheck all packages
-pnpm --filter @workspace/api-server run test        # run the Vitest unit tests
-pnpm --filter @workspace/api-spec run codegen       # regenerate the API client from openapi.yaml
-```
-
-## Project structure
+- **Sync**: profile, repos, the public events feed (90 days) and, with a token, exact per-day commit counts from GraphQL. Days are upserted in one statement; counts merge with `GREATEST` so a re-sync never lowers history.
+- **Scoring**: `score = commits×w₁ + PRs×w₃ + issues×w₄` per day, and a student's overall score adds `stars received × w₂`. Weights are editable; *Recalculate* re-prices all history in two SQL statements.
+- **Analytics** are pure functions (`artifacts/api-server/src/lib/cohortAnalytics.ts`) with unit tests.
 
 ```
 artifacts/
-  api-server/       Express API: routes, GitHub sync, scoring, auth, AI insights
-  github-tracker/   React dashboard (pages, charts, components)
+  api-server/       Express API: routes, sync engine, analytics, auth, admin
+  github-tracker/   React SPA (Vite, Tailwind, shadcn/ui, Recharts)
 lib/
-  api-spec/         OpenAPI spec and Orval config
+  db/               Drizzle schema + versioned SQL migrations
+  api-spec/         OpenAPI spec (source of the generated client)
   api-client-react/ Generated React Query hooks
   api-zod/          Generated Zod schemas
-  db/               Drizzle schema and database client
-scripts/            One-off maintenance scripts (seeding, score recalculation)
-render.yaml         Render deployment config
+scripts/            Maintenance scripts (seeding, score recalculation)
+docs/ANALYSIS.md    Project review, changes made and roadmap
 ```
+
+## Quick start
+
+### Docker (recommended)
+
+```bash
+cp artifacts/api-server/.env.example .env   # fill in GITHUB_TOKEN etc.
+docker compose up -d --build                # Postgres + app on http://localhost:8080
+```
+
+### Local development
+
+Requirements: Node 22.9+ (24 recommended), pnpm 9, PostgreSQL.
+
+```bash
+pnpm install
+cp artifacts/api-server/.env.example artifacts/api-server/.env   # set DATABASE_URL at least
+pnpm dev          # API on :8080 (runs migrations) + Vite on :5173 with /api proxied
+```
+
+Open http://localhost:5173. Sign in as an admin, then use **Admin → Import roster** or the dashboard's sync buttons to load students.
+
+### Useful commands
+
+```bash
+pnpm run typecheck        # all packages
+pnpm run test             # unit tests (Vitest)
+pnpm run build            # typecheck + production build
+pnpm db:generate          # create a migration after editing lib/db/src/schema
+pnpm db:migrate           # apply migrations manually (the server also does it on boot)
+pnpm --filter @workspace/api-spec run codegen   # regenerate the API client from openapi.yaml
+```
+
+## Configuration
+
+All variables are documented in [`artifacts/api-server/.env.example`](artifacts/api-server/.env.example). The important ones:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string (`NEON_DATABASE_URL` also accepted) |
+| `GITHUB_TOKEN` | Strongly recommended | 5,000 req/h instead of 60, exact commit counts, contribution calendars |
+| `SESSION_SECRET` | For sign-in | Signs the session cookie (`openssl rand -hex 32`) |
+| `GITHUB_OAUTH_CLIENT_ID` / `_SECRET` | For sign-in | GitHub OAuth App; callback `<PUBLIC_APP_URL>/api/auth/github/callback` |
+| `ADMIN_GITHUB_USERNAMES` | For admin actions | Comma-separated allow-list |
+| `PUBLIC_APP_URL` | Production | Public URL, used for OAuth redirects |
+| `APP_TIMEZONE` | No | IANA zone for "today" and the cron schedule (default UTC) |
+| `SYNC_CRON` | No | Cron expression, or `off` (default `0 2 * * *`) |
+| `GITHUB_ORG` | No | Organization imported by the daily job |
+| `CRON_SECRET` | No | Bearer secret for `POST /api/run-daily` |
+| `GITHUB_WEBHOOK_SECRET` | No | Enables `POST /api/webhooks/github` |
+| `GEMINI_API_KEY` | No | Enables AI features |
+
+The server validates configuration at boot and refuses to start on errors (for example an invalid time zone, or OAuth without a session secret).
+
+## Security
+
+- Every write is behind GitHub sign-in + the admin allow-list (weekly goals: the student themself or an admin). Reads are public by design.
+- Helmet security headers and CSP, strict CORS, per-IP rate limits with a tighter limit on AI and sync endpoints, 1 MB body limit.
+- HMAC-signed session cookies (HttpOnly, SameSite=Lax, Secure in production); OAuth `state` checked in constant time; post-login redirects limited to same-site paths.
+- Webhooks verified with `X-Hub-Signature-256`; usernames validated before any GitHub call; CSV exports neutralise formula injection.
+- Every admin action is written to the audit log; tokens and cookies are redacted from logs.
+
+## Operations
+
+- `GET /api/healthz` (liveness) and `GET /api/readyz` (database check, 503 when down).
+- Request ids (`X-Request-Id`) on every response and in structured JSON logs.
+- Graceful shutdown on `SIGTERM`; migrations run on boot (`RUN_MIGRATIONS=false` to skip).
+- Sync runs are stored in `sync_runs` and shown on the Admin page.
+
+## Deployment
+
+- **Render**: `render.yaml` is a ready blueprint (set secrets in the dashboard).
+- **Any container host**: the `Dockerfile` builds one image that serves the API and the SPA on `$PORT`.
+
+## License
+
+MIT

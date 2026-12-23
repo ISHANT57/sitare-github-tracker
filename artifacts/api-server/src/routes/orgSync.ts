@@ -1,38 +1,39 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { syncOrgMembers } from "../lib/orgSync";
-import { syncAllStudents } from "../lib/sync";
+import { runDailyJob } from "../lib/scheduledJobs";
+import { isSyncRunning } from "../lib/syncState";
+import { isValidGitHubLogin } from "../lib/github";
+import { config } from "../lib/config";
 import { logger } from "../lib/logger";
 import { requireAdmin } from "../middlewares/requireAdmin";
+import { expensiveLimiter } from "../middlewares/security";
+import { audit } from "../lib/audit";
 
 const router: IRouter = Router();
 
-router.get("/sync-org", requireAdmin, async (req, res): Promise<void> => {
-  const org = (req.query.org as string) || "Sitare-University";
-  logger.info({ org }, "Manual org sync triggered via GET /sync-org");
-
-  try {
-    const result = await syncOrgMembers(org);
-    res.json({ success: true, ...result });
-  } catch (err) {
-    logger.error({ err, org }, "Org sync failed");
-    res.status(500).json({ error: "Org sync failed" });
+async function handleOrgSync(req: Request, res: Response): Promise<void> {
+  const raw = (req.query.org as string) || (req.body as { org?: string } | undefined)?.org || config.githubOrg;
+  if (!isValidGitHubLogin(raw)) {
+    res.status(400).json({ error: "Invalid organization name" });
+    return;
   }
-});
+  const result = await syncOrgMembers(raw);
+  await audit(req, "org.import", raw, result);
+  res.json({ success: true, ...result });
+}
 
-router.post("/run-cron", requireAdmin, async (_req, res): Promise<void> => {
-  logger.info("Manual cron trigger via POST /run-cron");
-  res.json({ success: true, message: "Cron job started in background" });
+// POST is the correct verb; GET is kept for the existing generated client.
+router.post("/sync-org", requireAdmin, expensiveLimiter, handleOrgSync);
+router.get("/sync-org", requireAdmin, expensiveLimiter, handleOrgSync);
 
-  // Run in background after responding
-  (async () => {
-    try {
-      await syncOrgMembers("Sitare-University");
-      await syncAllStudents();
-      logger.info("Manual cron job completed");
-    } catch (err) {
-      logger.error({ err }, "Manual cron job failed");
-    }
-  })();
+router.post("/run-cron", requireAdmin, expensiveLimiter, async (req, res): Promise<void> => {
+  if (isSyncRunning()) {
+    res.status(409).json({ success: false, message: "A sync is already running." });
+    return;
+  }
+  await audit(req, "sync.daily_job");
+  res.status(202).json({ success: true, message: "Daily job started in background" });
+  runDailyJob(`manual:${req.session?.login ?? "admin"}`).catch((err) => logger.error({ err }, "Manual daily job failed"));
 });
 
 export default router;
