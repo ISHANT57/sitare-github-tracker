@@ -132,7 +132,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Dashboard</h1>
         <p className="text-muted-foreground">Overview of student activity and performance across all batches.</p>
       </div>
 
@@ -330,9 +330,9 @@ export default function Dashboard() {
           </Card>
 
           {/* Most Improved Card */}
-          <Card className="border-green-500/20 bg-green-500/5">
+          <Card className="border-emerald-200 bg-emerald-50/70">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center text-green-600 dark:text-green-400">
+              <CardTitle className="text-sm font-medium flex items-center text-green-600 dark:text-emerald-600">
                 <TrendingUp className="mr-2 h-4 w-4" /> Most Improved This Week
               </CardTitle>
             </CardHeader>
@@ -356,7 +356,7 @@ export default function Dashboard() {
                         <p className="text-xs text-muted-foreground">{entry.thisWeekCommits} commits this week</p>
                       </div>
                       {entry.improvement > 0 && (
-                        <div className="flex items-center text-green-500 text-xs font-mono shrink-0">
+                        <div className="flex items-center text-emerald-600 text-xs font-mono shrink-0">
                           <ArrowUp className="h-3 w-3" />+{entry.improvement}
                         </div>
                       )}
@@ -372,7 +372,7 @@ export default function Dashboard() {
           {/* Most Declined Card */}
           <Card className="border-orange-500/20 bg-orange-500/5">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center text-orange-600 dark:text-orange-400">
+              <CardTitle className="text-sm font-medium flex items-center text-orange-600 dark:text-orange-600">
                 <TrendingDown className="mr-2 h-4 w-4" /> Most Declined This Week
               </CardTitle>
             </CardHeader>

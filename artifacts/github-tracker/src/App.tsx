@@ -36,7 +36,8 @@ const PageFallback = () => <div className="space-y-4 p-8"><Skeleton className="h
 function ThemeSync() {
   const [location] = useLocation();
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", location !== "/");
+    // The whole app uses the light editorial theme shared with the landing page.
+    document.documentElement.classList.remove("dark");
   }, [location]);
   return null;
 }

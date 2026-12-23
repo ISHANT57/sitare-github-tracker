@@ -73,7 +73,7 @@ export default function Analytics() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Analytics</h1>
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Analytics</h1>
           <p className="text-muted-foreground">Engagement, consistency and risk across the whole cohort.</p>
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-border p-1" role="group" aria-label="Time window">

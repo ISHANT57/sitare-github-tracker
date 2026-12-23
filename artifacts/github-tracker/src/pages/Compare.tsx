@@ -77,7 +77,7 @@ export default function Compare() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl flex items-center gap-2">
           <Users className="h-8 w-8 text-primary" />
           Compare Students
         </h1>

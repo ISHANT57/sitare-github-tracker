@@ -1,60 +1,95 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Trophy, Users, Bell, Activity, GitCompare, LayoutGrid, BarChart3, Settings } from "lucide-react";
+import { LayoutDashboard, Trophy, Users, Bell, GitBranch, GitCompare, LayoutGrid, BarChart3, Settings, ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { AuthWidget } from "./AuthWidget";
 
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
-  { name: "Students", href: "/students", icon: Users },
-  { name: "Batches", href: "/batches", icon: LayoutGrid },
-  { name: "Compare", href: "/compare", icon: GitCompare },
-  { name: "Analytics", href: "/analytics", icon: BarChart3 },
-  { name: "Alerts", href: "/alerts", icon: Bell },
+const sections = [
+  {
+    label: "Overview",
+    items: [
+      { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { name: "Analytics", href: "/analytics", icon: BarChart3 },
+      { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
+    ],
+  },
+  {
+    label: "People",
+    items: [
+      { name: "Students", href: "/students", icon: Users },
+      { name: "Batches", href: "/batches", icon: LayoutGrid },
+      { name: "Compare", href: "/compare", icon: GitCompare },
+      { name: "Alerts", href: "/alerts", icon: Bell },
+    ],
+  },
 ];
 
 export function Sidebar() {
   const [location] = useLocation();
   const { isAdmin } = useAuth();
-  const items = isAdmin ? [...navigation, { name: "Admin", href: "/admin", icon: Settings }] : navigation;
+  const groups = isAdmin
+    ? [...sections, { label: "Manage", items: [{ name: "Admin", href: "/admin", icon: Settings }] }]
+    : sections;
 
   return (
-    <div className="flex h-screen w-64 flex-col bg-card border-r border-border">
-      <Link href="/" className="flex h-16 shrink-0 items-center px-6 border-b border-border hover:bg-muted/40">
-        <Activity className="h-6 w-6 text-primary mr-2" />
-        <span className="font-mono font-bold tracking-tight">SITARE_TRACKER</span>
+    <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+      <Link href="/" className="flex h-16 shrink-0 items-center gap-2.5 px-5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card shadow-sm">
+          <GitBranch className="h-4 w-4 text-primary" />
+        </span>
+        <span className="leading-tight">
+          <span className="block text-sm font-semibold tracking-tight">
+            Sitare <span className="text-primary">Tracker</span>
+          </span>
+          <span className="block text-[11px] text-muted-foreground">GitHub Intelligence</span>
+        </span>
       </Link>
-      <nav className="flex flex-1 flex-col p-4 space-y-1">
-        {items.map((item) => {
-          const isActive = location === item.href || location.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={cn(
-                "group flex items-center rounded-md px-3 py-2 text-sm font-medium",
-                isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              <item.icon
-                className={cn(
-                  "mr-3 h-5 w-5 shrink-0",
-                  isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
-                )}
-                aria-hidden="true"
-              />
-              {item.name}
-            </Link>
-          );
-        })}
+
+      <nav className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
+        {groups.map((group) => (
+          <div key={group.label}>
+            <div className="mb-2 px-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground/80">
+              {group.label}
+            </div>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const isActive = location === item.href || location.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    className={cn(
+                      "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+                      isActive
+                        ? "bg-card text-foreground shadow-sm ring-1 ring-border"
+                        : "text-muted-foreground hover:bg-black/[0.04] hover:text-foreground",
+                    )}
+                  >
+                    <item.icon
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+                      )}
+                      aria-hidden="true"
+                    />
+                    {item.name}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
-      <div className="p-4 border-t border-border space-y-3">
+
+      <div className="space-y-3 border-t border-sidebar-border p-4">
         <AuthWidget />
-        <div className="text-xs text-muted-foreground font-mono">v1.0.0</div>
+        <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground">
+          <span>v1.0.0</span>
+          <Link href="/" className="inline-flex items-center gap-1 hover:text-primary">
+            Home <ArrowUpRight className="h-3 w-3" />
+          </Link>
+        </div>
       </div>
-    </div>
+    </aside>
   );
 }

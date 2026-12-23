@@ -12,7 +12,7 @@ export default function Alerts() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Alerts & Insights</h1>
+        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Alerts & Insights</h1>
         <p className="text-muted-foreground">Actionable intelligence on student engagement and performance.</p>
       </div>
 
@@ -78,7 +78,7 @@ export default function Alerts() {
               </div>
             ) : (
               <div className="p-12 text-center text-muted-foreground flex flex-col items-center">
-                <div className="bg-green-500/10 text-green-500 p-4 rounded-full mb-4">
+                <div className="bg-emerald-100/70 text-emerald-600 p-4 rounded-full mb-4">
                   <TrendingUp className="h-8 w-8" />
                 </div>
                 <h3 className="text-lg font-medium text-foreground mb-1">All Clear!</h3>

@@ -109,8 +109,8 @@ export function WeeklyReport() {
                 <div className="text-2xl font-bold font-mono text-primary">{data.totalCommits}</div>
                 <div className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">Commits</div>
               </div>
-              <div className="rounded-lg bg-green-500/10 p-3 text-center">
-                <div className="text-2xl font-bold font-mono text-green-500">{data.activeCount}</div>
+              <div className="rounded-lg bg-emerald-100/70 p-3 text-center">
+                <div className="text-2xl font-bold font-mono text-emerald-600">{data.activeCount}</div>
                 <div className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">Active</div>
               </div>
               <div className="rounded-lg bg-destructive/10 p-3 text-center">
@@ -152,9 +152,9 @@ export function WeeklyReport() {
               <div className="space-y-3 pt-1">
                 {data.highlights && (
                   <div className="flex items-start gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
                     <div>
-                      <p className="text-xs font-semibold text-green-600 dark:text-green-400 mb-1">Highlights</p>
+                      <p className="text-xs font-semibold text-green-600 dark:text-emerald-600 mb-1">Highlights</p>
                       <p className="text-sm text-muted-foreground">{data.highlights}</p>
                     </div>
                   </div>
@@ -163,7 +163,7 @@ export function WeeklyReport() {
                   <div className="flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
                     <div>
-                      <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 mb-1">Concerns</p>
+                      <p className="text-xs font-semibold text-amber-600 dark:text-amber-600 mb-1">Concerns</p>
                       <p className="text-sm text-muted-foreground">{data.concerns}</p>
                     </div>
                   </div>
@@ -172,7 +172,7 @@ export function WeeklyReport() {
                   <div className="flex items-start gap-2">
                     <Users className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
                     <div>
-                      <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1">Check-in Suggestions</p>
+                      <p className="text-xs font-semibold text-blue-600 dark:text-blue-600 mb-1">Check-in Suggestions</p>
                       <p className="text-sm text-muted-foreground">{data.checkIn}</p>
                     </div>
                   </div>

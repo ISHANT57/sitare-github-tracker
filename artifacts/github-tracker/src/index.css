@@ -75,55 +75,56 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 220 20% 98%;
-  --foreground: 220 20% 10%;
+  /* Warm editorial palette shared with the landing page. */
+  --background: 37 38% 93%;      /* #f4efe7 */
+  --foreground: 36 10% 10%;      /* #1c1a17 */
 
-  --border: 220 15% 90%;
+  --border: 36 28% 87%;          /* #e6ded2 */
 
-  --card: 0 0% 100%;
-  --card-foreground: 220 20% 10%;
-  --card-border: 220 15% 90%;
+  --card: 37 45% 97%;            /* #faf7f2 */
+  --card-foreground: 36 10% 10%;
+  --card-border: 36 28% 87%;
 
-  --sidebar: 220 20% 96%;
-  --sidebar-foreground: 220 20% 15%;
-  --sidebar-border: 220 15% 90%;
-  --sidebar-primary: 152 70% 40%;
+  --sidebar: 37 40% 95%;
+  --sidebar-foreground: 36 10% 14%;
+  --sidebar-border: 36 28% 87%;
+  --sidebar-primary: 16 64% 58%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 220 15% 90%;
-  --sidebar-accent-foreground: 220 20% 15%;
-  --sidebar-ring: 152 70% 40%;
+  --sidebar-accent: 22 63% 91%;
+  --sidebar-accent-foreground: 16 55% 42%;
+  --sidebar-ring: 16 64% 58%;
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 220 20% 10%;
-  --popover-border: 220 15% 90%;
+  --popover: 37 45% 98%;
+  --popover-foreground: 36 10% 10%;
+  --popover-border: 36 28% 85%;
 
-  --primary: 152 70% 40%;
+  --primary: 16 64% 58%;         /* #d9734e */
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 220 15% 90%;
-  --secondary-foreground: 220 20% 10%;
+  --secondary: 36 30% 90%;
+  --secondary-foreground: 36 10% 14%;
 
-  --muted: 220 15% 94%;
-  --muted-foreground: 220 10% 40%;
+  --muted: 36 30% 90%;
+  --muted-foreground: 33 8% 42%;
 
-  --accent: 220 15% 90%;
-  --accent-foreground: 220 20% 10%;
+  --accent: 22 63% 91%;          /* #f6e3d8 */
+  --accent-foreground: 16 55% 38%;
 
-  --destructive: 0 84% 60%;
+  --destructive: 4 65% 52%;
   --destructive-foreground: 0 0% 100%;
 
-  --input: 220 15% 85%;
-  --ring: 152 70% 40%;
-  --chart-1: 152 70% 40%;
-  --chart-2: 200 80% 50%;
-  --chart-3: 45 90% 50%;
-  --chart-4: 280 60% 60%;
-  --chart-5: 0 84% 60%;
+  --input: 36 22% 82%;
+  --ring: 16 64% 58%;
+  --chart-1: 16 64% 58%;         /* terracotta */
+  --chart-2: 186 33% 40%;        /* deep teal */
+  --chart-3: 38 78% 52%;         /* amber */
+  --chart-4: 330 28% 46%;        /* plum */
+  --chart-5: 215 14% 46%;        /* slate */
 
   --app-font-sans: 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: 'JetBrains Mono', 'Fira Code', Menlo, monospace;
-  --radius: 0.25rem;
+  --radius: 0.75rem;
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
@@ -198,4 +199,20 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }
+}
+
+/* Soft warm glow behind app pages, echoing the landing page. */
+.app-surface {
+  background:
+    radial-gradient(1200px 500px at 85% -10%, hsl(22 63% 91% / 0.55), transparent 60%),
+    hsl(var(--background));
+}
+
+/* Recharts tooltips and grid lines pick up the warm palette. */
+.recharts-cartesian-grid line { stroke: hsl(var(--border)); }
+.recharts-default-tooltip {
+  border-radius: 0.75rem !important;
+  border-color: hsl(var(--border)) !important;
+  background: hsl(var(--popover)) !important;
+  box-shadow: 0 8px 24px -12px rgba(60, 40, 20, 0.18);
 }

@@ -32,10 +32,10 @@ const ALL_BADGES: BadgeDef[] = [
 ];
 
 const tierColors: Record<BadgeDef["tier"], string> = {
-  bronze:   "bg-amber-900/20 border-amber-700/40 text-amber-600",
-  silver:   "bg-zinc-800/40 border-zinc-500/40 text-zinc-300",
-  gold:     "bg-yellow-900/30 border-yellow-500/50 text-yellow-400",
-  platinum: "bg-cyan-900/20 border-cyan-400/40 text-cyan-300",
+  bronze:   "bg-amber-50 border-amber-300 text-amber-800",
+  silver:   "bg-stone-100 border-stone-300 text-stone-700",
+  gold:     "bg-yellow-50 border-yellow-400 text-yellow-800",
+  platinum: "bg-cyan-50 border-cyan-300 text-cyan-800",
 };
 
 export function computeBadges(student: {

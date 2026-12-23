@@ -26,10 +26,10 @@ const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function getColor(count: number, max: number): string {
   if (count === 0) return "hsl(var(--muted))";
   const intensity = Math.min(count / Math.max(max * 0.75, 4), 1);
-  if (intensity < 0.25) return "hsl(142 71% 20%)";
-  if (intensity < 0.5)  return "hsl(142 71% 32%)";
-  if (intensity < 0.75) return "hsl(142 71% 45%)";
-  return "hsl(142 71% 60%)";
+  if (intensity < 0.25) return "hsl(20 70% 84%)";
+  if (intensity < 0.5)  return "hsl(18 68% 70%)";
+  if (intensity < 0.75) return "hsl(16 64% 58%)";
+  return "hsl(14 60% 44%)";
 }
 
 interface Props {

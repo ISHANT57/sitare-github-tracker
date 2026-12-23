@@ -23,7 +23,7 @@ function ProgressBar({ current, target }: { current: number; target: number }) {
   return (
     <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
       <div
-        className={`h-full rounded-full transition-all duration-700 ${met ? "bg-green-500" : "bg-primary"}`}
+        className={`h-full rounded-full transition-all duration-700 ${met ? "bg-emerald-500" : "bg-primary"}`}
         style={{ width: `${pct}%` }}
       />
     </div>

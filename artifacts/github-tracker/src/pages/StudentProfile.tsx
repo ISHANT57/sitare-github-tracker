@@ -179,7 +179,7 @@ export default function StudentProfile() {
                   </a>
                   <Badge variant="secondary" className="rounded-sm">{profile?.student.batch}</Badge>
                   {profile?.student.isActive ? (
-                    <span className="flex items-center text-green-500"><span className="w-2 h-2 rounded-full bg-green-500 mr-1.5 animate-pulse"></span> Active</span>
+                    <span className="flex items-center text-emerald-600"><span className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span> Active</span>
                   ) : (
                     <span className="flex items-center text-destructive"><span className="w-2 h-2 rounded-full bg-destructive mr-1.5"></span> Inactive</span>
                   )}
@@ -589,16 +589,16 @@ export default function StudentProfile() {
             </Card>
             
             <div className="grid gap-4 md:grid-cols-3">
-              <Card className="bg-green-500/5 border-green-500/20">
+              <Card className="bg-emerald-50/70 border-emerald-200">
                 <CardHeader className="pb-2 flex flex-row items-center space-y-0">
-                  <CheckCircle2 className="h-5 w-5 text-green-500 mr-2" />
-                  <CardTitle className="text-base text-green-700 dark:text-green-400">Strengths</CardTitle>
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 mr-2" />
+                  <CardTitle className="text-base text-green-700 dark:text-emerald-600">Strengths</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-2">
                     {toArray(insights.strengths).map((strength: string, i: number) => (
                       <li key={i} className="text-sm flex items-start">
-                        <span className="mr-2 mt-1 w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" />
+                        <span className="mr-2 mt-1 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                         <span>{strength}</span>
                       </li>
                     ))}
@@ -609,7 +609,7 @@ export default function StudentProfile() {
               <Card className="bg-amber-500/5 border-amber-500/20">
                 <CardHeader className="pb-2 flex flex-row items-center space-y-0">
                   <AlertTriangle className="h-5 w-5 text-amber-500 mr-2" />
-                  <CardTitle className="text-base text-amber-700 dark:text-amber-400">Areas for Improvement</CardTitle>
+                  <CardTitle className="text-base text-amber-700 dark:text-amber-600">Areas for Improvement</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-2">
@@ -626,7 +626,7 @@ export default function StudentProfile() {
               <Card className="bg-blue-500/5 border-blue-500/20">
                 <CardHeader className="pb-2 flex flex-row items-center space-y-0">
                   <Lightbulb className="h-5 w-5 text-blue-500 mr-2" />
-                  <CardTitle className="text-base text-blue-700 dark:text-blue-400">Suggestions</CardTitle>
+                  <CardTitle className="text-base text-blue-700 dark:text-blue-600">Suggestions</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-2">

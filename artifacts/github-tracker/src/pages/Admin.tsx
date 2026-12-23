@@ -93,7 +93,7 @@ export default function Admin() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Admin</h1>
+        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Admin</h1>
         <p className="text-muted-foreground">System health, sync history, roster import and audit trail.</p>
       </div>
 

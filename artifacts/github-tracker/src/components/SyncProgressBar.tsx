@@ -59,7 +59,7 @@ export function SyncProgressBar() {
       className={cn(
         "rounded-lg border px-4 py-3 mt-4 transition-all",
         running ? "border-primary/40 bg-primary/5" : isComplete && failed === 0
-          ? "border-green-500/30 bg-green-500/5"
+          ? "border-emerald-200 bg-emerald-50/70"
           : "border-yellow-500/30 bg-yellow-500/5"
       )}
     >
@@ -68,9 +68,9 @@ export function SyncProgressBar() {
           {running ? (
             <Loader2 className="h-4 w-4 text-primary animate-spin" />
           ) : failed === 0 ? (
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           ) : (
-            <XCircle className="h-4 w-4 text-yellow-500" />
+            <XCircle className="h-4 w-4 text-amber-500" />
           )}
           <Icon className="h-4 w-4 text-muted-foreground" />
           <span>{label}</span>
@@ -81,10 +81,10 @@ export function SyncProgressBar() {
             {current}/{total}
           </span>
           {failed > 0 && (
-            <span className="text-yellow-500">{failed} failed</span>
+            <span className="text-amber-500">{failed} failed</span>
           )}
           {isComplete && failed === 0 && (
-            <span className="text-green-500">{succeeded} done</span>
+            <span className="text-emerald-600">{succeeded} done</span>
           )}
         </div>
       </div>
@@ -94,7 +94,7 @@ export function SyncProgressBar() {
         <div
           className={cn(
             "h-full rounded-full transition-all duration-500",
-            running ? "bg-primary" : failed === 0 ? "bg-green-500" : "bg-yellow-500"
+            running ? "bg-primary" : failed === 0 ? "bg-emerald-500" : "bg-yellow-500"
           )}
           style={{ width: `${pct}%` }}
         />

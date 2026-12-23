@@ -30,7 +30,7 @@ interface BatchCompareEntry {
   topStudent: { name: string; username: string; avatarUrl: string | null } | null;
 }
 
-const BATCH_COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#f97316", "#ec4899"];
+const BATCH_COLORS = ["#d9734e", "#3f7f86", "#e0a23a", "#8f4f6e", "#5f6b7a", "#b5563a", "#7a9a5b", "#c9846a"];
 
 export default function Batches() {
   const { data: summaries, isLoading: isSummariesLoading } = useQuery<BatchSummary[]>({
@@ -53,7 +53,7 @@ export default function Batches() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Batches</h1>
+        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Batches</h1>
         <p className="text-muted-foreground">Cohort-level performance and trends across all batches.</p>
       </div>
 

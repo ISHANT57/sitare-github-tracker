@@ -73,7 +73,7 @@ export default function Leaderboard() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Leaderboard</h1>
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Leaderboard</h1>
           <p className="text-muted-foreground">
             {mode === "date"
               ? `Rankings for ${selectedDate} — sorted by commits that day.`
@@ -235,7 +235,7 @@ export default function Leaderboard() {
                           </div>
                           <div className="w-12 flex justify-end">
                             {entry.change > 0 ? (
-                              <div className="flex items-center text-green-500 text-xs font-mono">
+                              <div className="flex items-center text-emerald-600 text-xs font-mono">
                                 <TrendingUp className="h-3 w-3 mr-1" />
                                 {entry.change}
                               </div>
@@ -278,7 +278,7 @@ function PodiumCard({ entry, position, mode }: { entry: any; position: number; m
 
   const isFirst = position === 1;
   const color =
-    isFirst ? "text-yellow-500" : position === 2 ? "text-zinc-400" : "text-amber-600";
+    isFirst ? "text-amber-500" : position === 2 ? "text-stone-400" : "text-amber-600";
 
   return (
     <Card
