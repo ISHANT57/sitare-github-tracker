@@ -78,7 +78,8 @@ if (config.isProduction) {
       setHeaders(res, filePath) {
         // Hashed assets are immutable; index.html must always revalidate.
         if (/[\\/]assets[\\/]/.test(filePath)) res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-        if (filePath.endsWith("index.html")) res.setHeader("Cache-Control", "no-cache");
+        // The service worker and manifest must update as soon as a deploy lands.
+        if (/(index\.html|sw\.js|manifest\.webmanifest)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache");
       },
     }),
   );

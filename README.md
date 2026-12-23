@@ -126,6 +126,18 @@ The server validates configuration at boot and refuses to start on errors (for e
 - **Render**: `render.yaml` is a ready blueprint (set secrets in the dashboard).
 - **Any container host**: the `Dockerfile` builds one image that serves the API and the SPA on `$PORT`.
 
+
+## Android app
+
+Two ways to get the tracker on a phone:
+
+- **Install the web app:** open the tracker in Chrome on Android and choose *Add to Home screen* / *Install app*. It opens full screen with its own icon.
+- **Android app (APK):** `android/` is a small native app that opens the tracker full screen. GitHub Sign-in and the tracker stay in the app, other links open in the browser, CSV exports save to Downloads, and a clear screen explains slow first loads and lost connections. The *Android app* workflow builds it on every change under `android/` and attaches `sitare-tracker.apk` to the [android-latest release](../../releases/tag/android-latest). Open that page on the phone, download the APK and allow installing from your browser when Android asks.
+
+To point the app at another deployment, build with `gradle -p android assembleRelease -PtrackerUrl=https://your-host`.
+
+Updates install over the old app only when every build uses the same signing key. Set the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`; without them each build is signed with a throwaway debug key and you must uninstall before installing a newer one.
+
 ## License
 
 MIT

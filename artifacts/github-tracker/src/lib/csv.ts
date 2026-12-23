@@ -19,6 +19,13 @@ export function toCsv<T>(rows: T[], columns: CsvColumn<T>[]): string {
 
 /** Trigger a browser download of `content` as a file named `filename`. */
 export function downloadFile(filename: string, content: string, mimeType: string): void {
+  // Inside the Android app a WebView can't download blob: URLs, so hand the
+  // file to the app, which saves it to Downloads.
+  const bridge = (window as unknown as { SitareAndroid?: { saveFile(name: string, mime: string, text: string): void } }).SitareAndroid;
+  if (bridge) {
+    bridge.saveFile(filename, mimeType, content);
+    return;
+  }
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

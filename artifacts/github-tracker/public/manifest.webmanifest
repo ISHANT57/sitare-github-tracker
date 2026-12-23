@@ -1,0 +1,23 @@
+{
+  "name": "Sitare GitHub Tracker",
+  "short_name": "Sitare Tracker",
+  "description": "Track students' GitHub commits, pull requests, streaks and what they are building.",
+  "id": "/dashboard",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4efe7",
+  "theme_color": "#f4efe7",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Leaderboard", "url": "/leaderboard", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Analytics", "url": "/analytics", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Alerts", "url": "/alerts", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
