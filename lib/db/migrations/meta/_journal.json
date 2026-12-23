@@ -15,6 +15,13 @@
       "when": 1798048124307,
       "tag": "0001_student_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798048850465,
+      "tag": "0002_student_github_id",
+      "breakpoints": true
     }
   ]
 }

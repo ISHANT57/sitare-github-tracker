@@ -14,3 +14,12 @@ export async function audit(req: Request, action: string, target?: string | null
     logger.warn({ err, action }, "Failed to write audit log entry");
   }
 }
+
+/** Record an action taken by the system itself (sync, scheduled jobs). Never throws. */
+export async function auditSystem(action: string, target?: string | null, details?: Record<string, unknown>): Promise<void> {
+  try {
+    await db.insert(auditLogTable).values({ actor: "system", action, target: target ?? null, details: details ?? null, ip: null });
+  } catch (err) {
+    logger.warn({ err, action }, "Failed to write audit log entry");
+  }
+}

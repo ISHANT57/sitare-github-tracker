@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, real, boolean, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, real, boolean, timestamp, index, bigint, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -6,6 +6,8 @@ export const studentsTable = pgTable("students", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   username: text("username").notNull().unique(),
+  // GitHub's permanent account id: survives username changes, so sync can follow renames.
+  githubId: bigint("github_id", { mode: "number" }),
   batch: text("batch").notNull(),
   avatarUrl: text("avatar_url"),
   bio: text("bio"),
@@ -20,6 +22,7 @@ export const studentsTable = pgTable("students", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => ({
   batchIdx: index("students_batch_idx").on(t.batch),
+  githubIdUniq: uniqueIndex("students_github_id_uniq").on(t.githubId),
 }));
 
 export const insertStudentSchema = createInsertSchema(studentsTable).omit({

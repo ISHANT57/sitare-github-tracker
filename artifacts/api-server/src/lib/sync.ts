@@ -1,10 +1,11 @@
 import { db, studentsTable, dailyActivityTable, studentProjectsTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, or, sql } from "drizzle-orm";
 import { logger } from "./logger";
 import { config } from "./config";
 import { tryStartSync, tickSync, finishSync, recordRunStart, recordRunEnd, setSyncTotal } from "./syncState";
 import {
   fetchGitHubUser,
+  fetchGitHubUserById,
   fetchUserRepos,
   fetchUserEvents,
   fetchContributionSummary,
@@ -18,6 +19,8 @@ import {
 import { todayStr } from "./dateUtils";
 import { getScoringWeights } from "./scoringConfig";
 import { buildProjects, PROJECT_WINDOW_DAYS, type ProjectRow } from "./projects";
+import { resolveGitHubIdentity } from "./identity";
+import { auditSystem } from "./audit";
 
 export interface DayRow {
   date: string;
@@ -179,7 +182,8 @@ export interface SyncResult {
  * events / 90 days) and, with a token, exact GraphQL commit counts for the
  * last 30 days; upsert a row per day; recompute totals.
  */
-export async function syncStudent(username: string): Promise<SyncResult> {
+export async function syncStudent(requestedUsername: string): Promise<SyncResult> {
+  let username = requestedUsername;
   try {
     const [student] = await db.select().from(studentsTable).where(eq(studentsTable.username, username));
     if (!student) {
@@ -188,23 +192,39 @@ export async function syncStudent(username: string): Promise<SyncResult> {
 
     const to = new Date();
     const from = new Date(to.getTime() - PROJECT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
-    const [userData, repos, events, contributions] = await Promise.all([
+    let [userData, repos, events, contributions] = await Promise.all([
       fetchGitHubUser(username),
       fetchUserRepos(username),
       fetchUserEvents(username, 3),
       fetchContributionSummary(username, from, to),
     ]);
-    const graphqlCommits = contributions.byDay;
 
-    if (!userData) {
-      return { success: false, username, commitsFound: 0, daysBackfilled: 0, message: "GitHub user not found" };
+    // Follow username changes by GitHub's permanent account id.
+    const identity = await resolveGitHubIdentity(student, userData, fetchGitHubUserById);
+    if (identity.kind === "missing") {
+      return { success: false, username, commitsFound: 0, daysBackfilled: 0, message: identity.reason };
     }
+    if (identity.kind === "renamed") {
+      const renamed = await renameStudent(student.id, identity.from, identity.to, identity.user.id);
+      if (!renamed.ok) {
+        return { success: false, username, commitsFound: 0, daysBackfilled: 0, message: renamed.reason };
+      }
+      username = identity.to;
+      [repos, events, contributions] = await Promise.all([
+        fetchUserRepos(username),
+        fetchUserEvents(username, 3),
+        fetchContributionSummary(username, from, to),
+      ]);
+    }
+    userData = identity.user;
+    const graphqlCommits = contributions.byDay;
 
     const weights = await getScoringWeights();
     const rows = buildDailyRows(events, repos, graphqlCommits, todayStr());
     const daysBackfilled = await upsertDays(student.id, rows, weights);
 
     const ownRepos = repos.filter((r) => !r.fork);
+    await rememberGitHubId(student.id, student.githubId, userData.id, username);
     const totals = await recomputeStudentTotals(student.id, weights, {
       avatarUrl: userData.avatar_url,
       bio: userData.bio,
@@ -227,6 +247,44 @@ export async function syncStudent(username: string): Promise<SyncResult> {
       message: err instanceof Error ? err.message : "Unknown error",
     };
   }
+}
+
+/**
+ * Point a student at their new GitHub username. Refused when another tracked
+ * student already has that username or account, so duplicates are never merged
+ * silently; the reason is returned to show in sync results.
+ */
+export async function renameStudent(
+  studentId: number,
+  from: string,
+  to: string,
+  githubId: number,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const clash = await db
+    .select({ id: studentsTable.id, username: studentsTable.username })
+    .from(studentsTable)
+    .where(and(ne(studentsTable.id, studentId), or(sql`lower(${studentsTable.username}) = ${to.toLowerCase()}`, eq(studentsTable.githubId, githubId))));
+  if (clash.length > 0) {
+    return { ok: false, reason: `Renamed on GitHub to @${to}, which is already tracked as @${clash[0].username}; remove one of the two` };
+  }
+  await db.update(studentsTable).set({ username: to, githubId }).where(eq(studentsTable.id, studentId));
+  logger.info({ from, to, githubId }, "Student renamed on GitHub; following the new username");
+  await auditSystem("student.renamed", to, { from, to, githubId });
+  return { ok: true };
+}
+
+/** Store the account id the first time we see it, unless another row already claims it. */
+async function rememberGitHubId(studentId: number, stored: number | null, githubId: number, username: string): Promise<void> {
+  if (stored === githubId) return;
+  const [other] = await db
+    .select({ username: studentsTable.username })
+    .from(studentsTable)
+    .where(and(ne(studentsTable.id, studentId), eq(studentsTable.githubId, githubId)));
+  if (other) {
+    logger.warn({ username, duplicateOf: other.username, githubId }, "Two tracked students are the same GitHub account");
+    return;
+  }
+  await db.update(studentsTable).set({ githubId }).where(eq(studentsTable.id, studentId));
 }
 
 /** Replace a student's stored projects with a fresh list, atomically. */

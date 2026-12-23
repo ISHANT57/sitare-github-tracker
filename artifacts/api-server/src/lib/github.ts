@@ -104,6 +104,8 @@ export async function githubRequest<T>(url: string, init: RequestInit = {}): Pro
 }
 
 export interface GitHubUserData {
+  /** Permanent account id; unlike login it never changes. */
+  id: number;
   login: string;
   name: string | null;
   avatar_url: string;
@@ -380,6 +382,19 @@ export async function fetchContributionSummary(username: string, from: Date, to:
 /** Exact commit counts per day; see fetchContributionSummary. */
 export async function fetchCommitCountsByDay(username: string, from: Date, to: Date): Promise<Map<string, number>> {
   return (await fetchContributionSummary(username, from, to)).byDay;
+}
+
+/** Look a user up by their permanent account id (works after a rename). */
+export async function fetchGitHubUserById(id: number): Promise<GitHubUserData | null> {
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  return githubRequest<GitHubUserData>(`${GITHUB_API_BASE}/user/${id}`);
+}
+
+/** The account id inside a GitHub avatar URL (avatars.githubusercontent.com/u/<id>), if any. */
+export function githubIdFromAvatar(url: string | null | undefined): number | null {
+  const m = url?.match(/avatars\.githubusercontent\.com\/u\/(\d+)/);
+  const id = m ? Number(m[1]) : NaN;
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
 export async function fetchGitHubUser(username: string): Promise<GitHubUserData | null> {
