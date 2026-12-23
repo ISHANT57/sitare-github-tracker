@@ -34,7 +34,9 @@ export function useAuth() {
 }
 
 export function signInUrl(): string {
-  return `${BASE}/api/auth/github/login`;
+  // Come back to the page the user was on after GitHub sign-in.
+  const here = window.location.pathname.slice(BASE.length) || "/dashboard";
+  return `${BASE}/api/auth/github/login?returnTo=${encodeURIComponent(here === "/" ? "/dashboard" : here)}`;
 }
 
 export async function signOut(): Promise<void> {

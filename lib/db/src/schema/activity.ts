@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, real, timestamp, date, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, real, timestamp, date, unique, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { studentsTable } from "./students";
@@ -20,6 +20,8 @@ export const dailyActivityTable = pgTable("daily_activity", {
   // One row per student per day — prevents duplicate daily rows that would
   // double-count commits in leaderboard/stats aggregations.
   studentDateUniq: unique("daily_activity_student_date_uniq").on(t.studentId, t.date),
+  // Every dashboard/leaderboard query filters by a date window first.
+  dateIdx: index("daily_activity_date_idx").on(t.date),
 }));
 
 export const insertDailyActivitySchema = createInsertSchema(dailyActivityTable).omit({

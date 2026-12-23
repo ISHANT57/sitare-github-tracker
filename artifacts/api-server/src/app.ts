@@ -1,84 +1,94 @@
 import express, { type Express } from "express";
-import cors from "cors";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
+import crypto from "crypto";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { config } from "./lib/config";
+import { applySecurity, apiLimiter } from "./middlewares/security";
+import { apiNotFound, errorHandler } from "./middlewares/errors";
+import { attachSession } from "./middlewares/requireAdmin";
 
 const app: Express = express();
 
-// Behind Render/Replit's reverse proxy, req.protocol/req.secure only reflect
-// the real (HTTPS) scheme with this set — needed for correct OAuth redirect
-// URIs and secure cookie flags.
+// Behind a reverse proxy (Render, Fly, nginx) this makes req.ip / req.protocol
+// reflect the real client and scheme: needed for rate limiting, OAuth
+// redirects and secure cookies.
 app.set("trust proxy", 1);
 
+applySecurity(app);
 app.use(compression());
 
 app.use(
   pinoHttp({
     logger,
+    genReqId: (req, res) => {
+      const incoming = req.headers["x-request-id"];
+      const id = typeof incoming === "string" && /^[\w-]{1,64}$/.test(incoming) ? incoming : crypto.randomUUID();
+      res.setHeader("X-Request-Id", id);
+      return id;
+    },
+    customLogLevel: (_req, res, err) => (err || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info"),
+    autoLogging: { ignore: (req) => req.url === "/api/healthz" || req.url === "/api/readyz" },
     serializers: {
       req(req) {
-        return {
-          id: req.id,
-          method: req.method,
-          url: req.url?.split("?")[0],
-        };
+        return { id: req.id, method: req.method, url: req.url?.split("?")[0] };
       },
       res(res) {
-        return {
-          statusCode: res.statusCode,
-        };
+        return { statusCode: res.statusCode };
       },
     },
   }),
 );
-app.use(cors());
+
 app.use(
   express.json({
-    // Retain the exact raw bytes alongside the parsed body so webhook routes
-    // (see routes/webhooks.ts) can verify an HMAC signature computed by the
-    // sender over the original payload — re-serializing the parsed JSON is
-    // not guaranteed to reproduce the same bytes (key order, whitespace).
+    limit: "1mb",
+    // Keep the raw bytes so the webhook route can verify GitHub's HMAC
+    // signature over the exact payload.
     verify: (req, _res, buf) => {
       (req as { rawBody?: Buffer }).rawBody = Buffer.from(buf);
     },
   }),
 );
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(cookieParser());
+app.use(attachSession);
 
-app.use("/api", router);
+app.use("/api", apiLimiter, router, apiNotFound);
 
-if (process.env.NODE_ENV === "production") {
-  const root = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    "..",
-    "..",
-    "github-tracker",
-    "dist",
-    "public",
-  );
+if (config.isProduction) {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const root = process.env.STATIC_DIR ?? path.resolve(here, "..", "..", "github-tracker", "dist", "public");
+
+  if (!fs.existsSync(path.join(root, "index.html"))) {
+    logger.warn({ root }, "Frontend build not found; only the API will be served");
+  }
 
   app.use(
     express.static(root, {
       maxAge: "7d",
       etag: true,
       lastModified: true,
+      index: false,
       setHeaders(res, filePath) {
-        if (filePath.endsWith("index.html")) {
-          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        }
+        // Hashed assets are immutable; index.html must always revalidate.
+        if (/[\\/]assets[\\/]/.test(filePath)) res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        if (filePath.endsWith("index.html")) res.setHeader("Cache-Control", "no-cache");
       },
     }),
   );
 
   app.get("/{*splat}", (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
     res.sendFile(path.join(root, "index.html"));
   });
 }
+
+app.use(errorHandler);
 
 export default app;

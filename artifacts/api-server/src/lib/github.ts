@@ -1,27 +1,106 @@
 import { logger } from "./logger";
+import { config } from "./config";
 
 const GITHUB_API_BASE = "https://api.github.com";
+const REQUEST_TIMEOUT_MS = 15_000;
+const MAX_ATTEMPTS = 3;
 
-function githubHeaders(): Record<string, string> {
-  const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+/** GitHub's username rules: 1-39 chars, alphanumeric or single hyphens, no leading/trailing hyphen. */
+const GITHUB_LOGIN_RE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+
+export function isValidGitHubLogin(login: unknown): login is string {
+  return typeof login === "string" && GITHUB_LOGIN_RE.test(login);
+}
+
+export class GitHubApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly url: string,
+  ) {
+    super(message);
+    this.name = "GitHubApiError";
+  }
+}
+
+/** Latest rate-limit headers seen from GitHub; surfaced on the admin status page. */
+export interface RateLimitSnapshot {
+  limit: number | null;
+  remaining: number | null;
+  resetAt: string | null;
+  observedAt: string | null;
+}
+
+const rateLimit: RateLimitSnapshot = { limit: null, remaining: null, resetAt: null, observedAt: null };
+
+export function getRateLimitSnapshot(): RateLimitSnapshot {
+  return { ...rateLimit };
+}
+
+function recordRateLimit(res: Response): void {
+  const limit = res.headers.get("x-ratelimit-limit");
+  const remaining = res.headers.get("x-ratelimit-remaining");
+  const reset = res.headers.get("x-ratelimit-reset");
+  if (remaining === null) return;
+  rateLimit.limit = limit ? Number(limit) : null;
+  rateLimit.remaining = Number(remaining);
+  rateLimit.resetAt = reset ? new Date(Number(reset) * 1000).toISOString() : null;
+  rateLimit.observedAt = new Date().toISOString();
+}
+
+export function githubHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "sitare-github-tracker",
   };
-  if (GITHUB_TOKEN) {
-    headers["Authorization"] = `Bearer ${GITHUB_TOKEN}`;
-  }
+  if (config.githubToken) headers["Authorization"] = `Bearer ${config.githubToken}`;
   return headers;
 }
 
-async function githubFetch(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: githubHeaders() });
-  if (!res.ok) {
-    if (res.status === 403) logger.warn({ url }, "GitHub API rate limit hit");
-    if (res.status === 404) return null;
-    throw new Error(`GitHub API error ${res.status} for ${url}`);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * GET/POST against the GitHub API with a timeout, retries on 5xx / network
+ * errors / secondary rate limits (honouring Retry-After), and rate-limit
+ * bookkeeping. Returns null on 404 so "user deleted their account" is not an error.
+ */
+export async function githubRequest<T>(url: string, init: RequestInit = {}): Promise<T | null> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        headers: { ...githubHeaders(), ...(init.headers as Record<string, string> | undefined) },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      recordRateLimit(res);
+
+      if (res.ok) return (await res.json()) as T;
+      if (res.status === 404) return null;
+
+      const retryAfter = Number(res.headers.get("retry-after"));
+      const primaryExhausted = res.headers.get("x-ratelimit-remaining") === "0";
+      if ((res.status === 403 || res.status === 429) && primaryExhausted) {
+        // Primary limit: waiting would mean up to an hour, so fail fast.
+        throw new GitHubApiError(`GitHub rate limit exhausted (resets ${rateLimit.resetAt})`, res.status, url);
+      }
+      if (res.status === 403 || res.status === 429 || res.status >= 500) {
+        const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt;
+        logger.warn({ url, status: res.status, attempt, wait }, "GitHub request failed, retrying");
+        lastError = new GitHubApiError(`GitHub API error ${res.status}`, res.status, url);
+        if (attempt < MAX_ATTEMPTS) await sleep(Math.min(wait, 30_000));
+        continue;
+      }
+      throw new GitHubApiError(`GitHub API error ${res.status}`, res.status, url);
+    } catch (err) {
+      // Errors raised above are final; anything else is a network error or timeout.
+      if (err instanceof GitHubApiError) throw err;
+      lastError = err;
+      if (attempt < MAX_ATTEMPTS) await sleep(1000 * 2 ** attempt);
+    }
   }
-  return res.json();
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 export interface GitHubUserData {
@@ -30,6 +109,8 @@ export interface GitHubUserData {
   avatar_url: string;
   bio: string | null;
   public_repos: number;
+  followers?: number;
+  created_at?: string;
 }
 
 export interface GitHubRepo {
@@ -64,17 +145,18 @@ export interface DailyStats {
  * processEvents — extract structured activity from a list of GitHub events.
  * Scoped to a specific date if provided, otherwise uses all events.
  *
- * Events extracted:
- *   PushEvent    → commits
- *   CreateEvent  → repos_created (ref_type === "repository")
- *   WatchEvent   → stars (user starred a repo)
- *   PullRequestEvent → pull_requests opened / merged
- *   IssuesEvent  → issues opened
+ *   PushEvent        → commits (payload.commits length; 1 if GitHub omits the list)
+ *   CreateEvent      → repos_created (ref_type === "repository")
+ *   WatchEvent       → stars given
+ *   PullRequestEvent → pull requests opened / merged
+ *   IssuesEvent      → issues opened
+ *
+ * GitHub's public events feed no longer lists commits inside PushEvent, so
+ * this is a lower bound; sync.ts tops it up from GraphQL commit counts when a
+ * token is configured.
  */
 export function processEvents(events: GitHubEvent[], dateStr?: string): DailyStats {
-  const filtered = dateStr
-    ? events.filter((e) => e.created_at?.split("T")[0] === dateStr)
-    : events;
+  const filtered = dateStr ? events.filter((e) => e.created_at?.split("T")[0] === dateStr) : events;
 
   let commits = 0;
   let reposCreated = 0;
@@ -82,14 +164,14 @@ export function processEvents(events: GitHubEvent[], dateStr?: string): DailySta
   let pullRequests = 0;
   let pullRequestsMerged = 0;
   let issuesOpened = 0;
-  const languageSet = new Set<string>();
 
   for (const event of filtered) {
     switch (event.type) {
       case "PushEvent": {
-        const payload = event.payload as { commits?: unknown[] };
-        // Count commits from pushes on any branch.
-        commits += Array.isArray(payload.commits) ? payload.commits.length : 1;
+        const payload = event.payload as { commits?: unknown[]; distinct_size?: number };
+        if (Array.isArray(payload.commits)) commits += payload.commits.length;
+        else if (typeof payload.distinct_size === "number") commits += payload.distinct_size;
+        else commits += 1;
         break;
       }
       case "CreateEvent": {
@@ -98,7 +180,6 @@ export function processEvents(events: GitHubEvent[], dateStr?: string): DailySta
         break;
       }
       case "WatchEvent": {
-        // WatchEvent with action "started" = user starred a repo
         const payload = event.payload as { action?: string };
         if (!payload.action || payload.action === "started") starsGiven++;
         break;
@@ -106,7 +187,6 @@ export function processEvents(events: GitHubEvent[], dateStr?: string): DailySta
       case "PullRequestEvent": {
         const payload = event.payload as { action?: string; pull_request?: { merged?: boolean } };
         if (payload.action === "opened") pullRequests++;
-        // GitHub reports a merge as a "closed" action with pull_request.merged === true.
         if (payload.action === "closed" && payload.pull_request?.merged === true) pullRequestsMerged++;
         break;
       }
@@ -118,9 +198,8 @@ export function processEvents(events: GitHubEvent[], dateStr?: string): DailySta
     }
   }
 
-  return { commits, reposCreated, starsGiven, pullRequests, pullRequestsMerged, issuesOpened, languages: Array.from(languageSet) };
+  return { commits, reposCreated, starsGiven, pullRequests, pullRequestsMerged, issuesOpened, languages: [] };
 }
-
 
 export interface ScoringWeights {
   commitWeight: number;
@@ -139,9 +218,7 @@ export const DEFAULT_SCORING_WEIGHTS: ScoringWeights = {
 
 /**
  * Score formula: commits*commitWeight + stars*starWeight + prs*prWeight + issues*issueWeight.
- * Repos are intentionally excluded — quality of activity matters, not account size.
- * Weights default to DEFAULT_SCORING_WEIGHTS; pass the instructor-configured
- * weights (see lib/scoringConfig.ts) to use the live, tunable formula.
+ * Repos are intentionally excluded: quality of activity matters, not account size.
  */
 export function calculateScore(
   commits: number,
@@ -154,123 +231,140 @@ export function calculateScore(
   return commits * weights.commitWeight + stars * weights.starWeight + prs * weights.prWeight + issues * weights.issueWeight;
 }
 
-/**
- * Fetch a user's contribution calendar for a specific year via GitHub GraphQL API.
- * Returns a map of date string (YYYY-MM-DD) → contribution count.
- * Falls back to empty map if GraphQL token is missing or rate-limited.
- */
-export async function fetchContributionCalendar(
-  username: string,
-  year: number
-): Promise<Map<string, number>> {
-  const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-  if (!GITHUB_TOKEN) {
-    logger.warn({ username }, "No GITHUB_TOKEN — skipping GraphQL contribution calendar");
-    return new Map();
+async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T | null> {
+  if (!config.githubToken) return null;
+  const json = await githubRequest<{ data?: T; errors?: unknown[] }>(`${GITHUB_API_BASE}/graphql`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+  });
+  if (!json) return null;
+  if (json.errors?.length) {
+    logger.warn({ errors: json.errors }, "GitHub GraphQL returned errors");
+    return null;
   }
+  return json.data ?? null;
+}
 
-  const from = `${year}-01-01T00:00:00Z`;
-  const to = `${year}-12-31T23:59:59Z`;
-
+/**
+ * A user's contribution calendar (all contribution types) for one calendar
+ * year. Returns date → count; empty when no token is configured.
+ */
+export async function fetchContributionCalendar(username: string, year: number): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (!isValidGitHubLogin(username)) return map;
+  if (!config.githubToken) {
+    logger.debug({ username }, "No GITHUB_TOKEN; skipping contribution calendar");
+    return map;
+  }
   const query = `
     query($login: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $login) {
         contributionsCollection(from: $from, to: $to) {
-          contributionCalendar {
-            totalContributions
-            weeks {
-              contributionDays {
-                date
-                contributionCount
-              }
-            }
-          }
+          contributionCalendar { weeks { contributionDays { date contributionCount } } }
         }
       }
-    }
-  `;
-
+    }`;
   try {
-    const res = await fetch("https://api.github.com/graphql", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
-      body: JSON.stringify({ query, variables: { login: username, from, to } }),
-    });
-
-    if (!res.ok) {
-      logger.warn({ status: res.status, username, year }, "GraphQL contribution calendar request failed");
-      return new Map();
+    const data = await graphql<{
+      user?: { contributionsCollection?: { contributionCalendar?: { weeks: { contributionDays: { date: string; contributionCount: number }[] }[] } } };
+    }>(query, { login: username, from: `${year}-01-01T00:00:00Z`, to: `${year}-12-31T23:59:59Z` });
+    for (const week of data?.user?.contributionsCollection?.contributionCalendar?.weeks ?? []) {
+      for (const day of week.contributionDays) map.set(day.date, day.contributionCount);
     }
-
-    const json = (await res.json()) as {
-      data?: {
-        user?: {
-          contributionsCollection?: {
-            contributionCalendar?: {
-              weeks: { contributionDays: { date: string; contributionCount: number }[] }[];
-            };
-          };
-        };
-      };
-      errors?: unknown[];
-    };
-
-    if (json.errors) {
-      logger.warn({ errors: json.errors, username }, "GraphQL errors in contribution calendar");
-      return new Map();
-    }
-
-    const weeks = json.data?.user?.contributionsCollection?.contributionCalendar?.weeks ?? [];
-    const map = new Map<string, number>();
-    for (const week of weeks) {
-      for (const day of week.contributionDays) {
-        map.set(day.date, day.contributionCount);
-      }
-    }
-    return map;
   } catch (err) {
     logger.error({ err, username, year }, "fetchContributionCalendar failed");
-    return new Map();
   }
-}
-
-export async function fetchGitHubUser(username: string): Promise<GitHubUserData | null> {
-  return githubFetch(`${GITHUB_API_BASE}/users/${username}`) as Promise<GitHubUserData | null>;
-}
-
-export async function fetchUserRepos(username: string): Promise<GitHubRepo[]> {
-  const data = await githubFetch(
-    `${GITHUB_API_BASE}/users/${username}/repos?per_page=100&sort=updated`
-  );
-  if (!data || !Array.isArray(data)) return [];
-  return data as GitHubRepo[];
+  return map;
 }
 
 /**
- * Fetch up to maxPages * 100 public events for a user.
- * GitHub caps at 300 events (3 pages) for the public events endpoint.
+ * Exact commit counts per day (across up to 100 repositories) between two
+ * instants, from GraphQL `commitContributionsByRepository`. This is what the
+ * GitHub profile graph shows for commits, including private repos when the
+ * user has opted in to showing private contributions.
+ */
+export async function fetchCommitCountsByDay(username: string, from: Date, to: Date): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (!config.githubToken || !isValidGitHubLogin(username)) return map;
+  const query = `
+    query($login: String!, $from: DateTime!, $to: DateTime!) {
+      user(login: $login) {
+        contributionsCollection(from: $from, to: $to) {
+          commitContributionsByRepository(maxRepositories: 100) {
+            contributions(first: 100) { nodes { occurredAt commitCount } }
+          }
+        }
+      }
+    }`;
+  try {
+    const data = await graphql<{
+      user?: { contributionsCollection?: { commitContributionsByRepository: { contributions: { nodes: { occurredAt: string; commitCount: number }[] } }[] } };
+    }>(query, { login: username, from: from.toISOString(), to: to.toISOString() });
+    for (const repo of data?.user?.contributionsCollection?.commitContributionsByRepository ?? []) {
+      for (const node of repo.contributions.nodes) {
+        const day = node.occurredAt.slice(0, 10);
+        map.set(day, (map.get(day) ?? 0) + node.commitCount);
+      }
+    }
+  } catch (err) {
+    logger.warn({ err, username }, "fetchCommitCountsByDay failed; falling back to events only");
+  }
+  return map;
+}
+
+export async function fetchGitHubUser(username: string): Promise<GitHubUserData | null> {
+  if (!isValidGitHubLogin(username)) return null;
+  return githubRequest<GitHubUserData>(`${GITHUB_API_BASE}/users/${encodeURIComponent(username)}`);
+}
+
+export async function fetchUserRepos(username: string): Promise<GitHubRepo[]> {
+  if (!isValidGitHubLogin(username)) return [];
+  const data = await githubRequest<GitHubRepo[]>(
+    `${GITHUB_API_BASE}/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated`,
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+/**
+ * Up to maxPages * 100 public events for a user (GitHub caps the feed at 300
+ * events / 90 days).
  */
 export async function fetchUserEvents(username: string, maxPages = 3): Promise<GitHubEvent[]> {
+  if (!isValidGitHubLogin(username)) return [];
   const results: GitHubEvent[] = [];
   for (let page = 1; page <= maxPages; page++) {
-    const data = await githubFetch(
-      `${GITHUB_API_BASE}/users/${username}/events/public?per_page=100&page=${page}`
+    const data = await githubRequest<GitHubEvent[]>(
+      `${GITHUB_API_BASE}/users/${encodeURIComponent(username)}/events/public?per_page=100&page=${page}`,
     );
-    if (!data || !Array.isArray(data) || (data as unknown[]).length === 0) break;
-    results.push(...(data as GitHubEvent[]));
-    if ((data as unknown[]).length < 100) break; // no more pages
+    if (!Array.isArray(data) || data.length === 0) break;
+    results.push(...data);
+    if (data.length < 100) break;
   }
   return results;
 }
 
-/**
- * Group a flat list of events by their date string (YYYY-MM-DD).
- * Returns a Map from dateStr → events on that day.
- */
+export interface OrgMember {
+  login: string;
+  avatar_url: string;
+  html_url: string;
+}
+
+export async function fetchOrgMembers(org: string): Promise<OrgMember[]> {
+  if (!isValidGitHubLogin(org)) throw new Error(`Invalid organization name: ${org}`);
+  const members: OrgMember[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const data = await githubRequest<OrgMember[]>(
+      `${GITHUB_API_BASE}/orgs/${encodeURIComponent(org)}/members?per_page=100&page=${page}`,
+    );
+    if (!Array.isArray(data) || data.length === 0) break;
+    members.push(...data);
+    if (data.length < 100) break;
+  }
+  return members;
+}
+
+/** Group events by the calendar day (YYYY-MM-DD, as GitHub reports it in UTC). */
 export function groupEventsByDate(events: GitHubEvent[]): Map<string, GitHubEvent[]> {
   const map = new Map<string, GitHubEvent[]>();
   for (const event of events) {

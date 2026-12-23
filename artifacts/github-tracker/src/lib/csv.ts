@@ -4,7 +4,9 @@ export interface CsvColumn<T> {
 }
 
 function escapeCsvCell(value: string | number): string {
-  const s = String(value);
+  let s = String(value);
+  // Neutralise spreadsheet formula injection (cells starting with = + - @).
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   // Quote any cell containing a comma, quote, or newline; escape embedded quotes by doubling them.
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }

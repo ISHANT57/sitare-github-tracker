@@ -1,9 +1,13 @@
 import { Router, type IRouter } from "express";
 import crypto from "crypto";
-import { db, studentsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
 import { logger } from "../lib/logger";
+import { config } from "../lib/config";
 import { syncStudent } from "../lib/sync";
+import { findStudent } from "../lib/queries";
+
+/** A burst of pushes from one student triggers at most one sync per window. */
+const DEBOUNCE_MS = 60_000;
+const lastSyncByUser = new Map<string, number>();
 
 const router: IRouter = Router();
 
@@ -43,7 +47,7 @@ function isValidSignature(rawBody: Buffer | undefined, signatureHeader: unknown,
  * webhook payloads from the public internet.
  */
 router.post("/webhooks/github", async (req, res): Promise<void> => {
-  const secret = process.env.GITHUB_WEBHOOK_SECRET;
+  const secret = config.webhookSecret;
   if (!secret) {
     logger.warn("Received GitHub webhook but GITHUB_WEBHOOK_SECRET is not configured — rejecting");
     res.status(501).json({ error: "Webhook receiver not configured (GITHUB_WEBHOOK_SECRET unset)" });
@@ -71,14 +75,18 @@ router.post("/webhooks/github", async (req, res): Promise<void> => {
     return;
   }
 
-  const [student] = await db.select().from(studentsTable).where(eq(studentsTable.username, username));
-  if (!student) {
-    // Not one of our tracked students (e.g. an org member outside the roster) — ignore.
+  const student = await findStudent(username);
+  if (!student || !student.isActive) return; // not on the roster
+
+  const key = student.username.toLowerCase();
+  if (Date.now() - (lastSyncByUser.get(key) ?? 0) < DEBOUNCE_MS) {
+    logger.debug({ username }, "Webhook sync debounced");
     return;
   }
+  lastSyncByUser.set(key, Date.now());
 
   logger.info({ username }, "GitHub webhook triggered sync");
-  const result = await syncStudent(username);
+  const result = await syncStudent(student.username);
   if (!result.success) {
     logger.warn({ username, message: result.message }, "Webhook-triggered sync failed");
   }

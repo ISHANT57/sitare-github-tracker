@@ -4,6 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Target, Pencil, Check, X } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { apiFetch } from "@/lib/api";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -29,6 +32,9 @@ function ProgressBar({ current, target }: { current: number; target: number }) {
 
 export function WeeklyGoalCard({ username }: { username: string }) {
   const queryClient = useQueryClient();
+  const { isAdmin, login } = useAuth();
+  const { toast } = useToast();
+  const canEdit = isAdmin || (!!login && login.toLowerCase() === username.toLowerCase());
   const queryKey = ["goal", username];
   const { data: goal, isLoading } = useQuery<GoalData>({
     queryKey,
@@ -50,9 +56,8 @@ export function WeeklyGoalCard({ username }: { username: string }) {
   async function save() {
     setSaving(true);
     try {
-      await fetch(`${BASE}/api/students/${username}/goal`, {
+      await apiFetch(`/students/${encodeURIComponent(username)}/goal`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           weeklyCommitTarget: Math.max(0, parseInt(commitTarget, 10) || 0),
           weeklyPrTarget: Math.max(0, parseInt(prTarget, 10) || 0),
@@ -60,6 +65,8 @@ export function WeeklyGoalCard({ username }: { username: string }) {
       });
       await queryClient.invalidateQueries({ queryKey });
       setEditing(false);
+    } catch (err) {
+      toast({ title: "Could not save goal", description: (err as Error).message, variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -73,7 +80,7 @@ export function WeeklyGoalCard({ username }: { username: string }) {
         <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1">
           <Target className="h-3 w-3" /> Weekly Goal
         </CardTitle>
-        {!editing && (
+        {!editing && canEdit && (
           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={startEditing}>
             <Pencil className="h-3 w-3" />
           </Button>
