@@ -115,13 +115,18 @@ export interface GitHubUserData {
 
 export interface GitHubRepo {
   name: string;
+  full_name?: string;
   description: string | null;
   stargazers_count: number;
   forks_count: number;
   language: string | null;
   html_url: string;
+  homepage?: string | null;
+  topics?: string[];
   updated_at: string | null;
+  pushed_at?: string | null;
   fork: boolean;
+  private?: boolean;
 }
 
 export interface GitHubEvent {
@@ -278,39 +283,103 @@ export async function fetchContributionCalendar(username: string, year: number):
   return map;
 }
 
+/** A repository a user committed to in a time window, from GraphQL. */
+export interface ContributedRepo {
+  fullName: string;
+  name: string;
+  owner: string;
+  description: string | null;
+  url: string;
+  homepage: string | null;
+  language: string | null;
+  topics: string[];
+  stars: number;
+  isFork: boolean;
+  isPrivate: boolean;
+  pushedAt: string | null;
+  commits: number;
+}
+
+export interface ContributionSummary {
+  /** Exact commit counts per UTC day. */
+  byDay: Map<string, number>;
+  /** Every repository committed to in the window, with its details. */
+  repos: ContributedRepo[];
+}
+
 /**
- * Exact commit counts per day (across up to 100 repositories) between two
- * instants, from GraphQL `commitContributionsByRepository`. This is what the
- * GitHub profile graph shows for commits, including private repos when the
- * user has opted in to showing private contributions.
+ * Exact commit counts per day and per repository (up to 100 repositories)
+ * between two instants, from GraphQL `commitContributionsByRepository`, in a
+ * single request. This matches the GitHub profile graph, including org repos
+ * and private repos when the user has opted in to showing them.
  */
-export async function fetchCommitCountsByDay(username: string, from: Date, to: Date): Promise<Map<string, number>> {
-  const map = new Map<string, number>();
-  if (!config.githubToken || !isValidGitHubLogin(username)) return map;
+export async function fetchContributionSummary(username: string, from: Date, to: Date): Promise<ContributionSummary> {
+  const summary: ContributionSummary = { byDay: new Map(), repos: [] };
+  if (!config.githubToken || !isValidGitHubLogin(username)) return summary;
   const query = `
     query($login: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $login) {
         contributionsCollection(from: $from, to: $to) {
           commitContributionsByRepository(maxRepositories: 100) {
-            contributions(first: 100) { nodes { occurredAt commitCount } }
+            repository {
+              nameWithOwner name description url homepageUrl stargazerCount isFork isPrivate pushedAt
+              owner { login }
+              primaryLanguage { name }
+              repositoryTopics(first: 8) { nodes { topic { name } } }
+            }
+            contributions(first: 100) { totalCount nodes { occurredAt commitCount } }
           }
         }
       }
     }`;
+  type Node = {
+    repository: {
+      nameWithOwner: string; name: string; description: string | null; url: string; homepageUrl: string | null;
+      stargazerCount: number; isFork: boolean; isPrivate: boolean; pushedAt: string | null;
+      owner: { login: string }; primaryLanguage: { name: string } | null;
+      repositoryTopics: { nodes: { topic: { name: string } }[] };
+    } | null;
+    contributions: { totalCount: number; nodes: { occurredAt: string; commitCount: number }[] };
+  };
   try {
-    const data = await graphql<{
-      user?: { contributionsCollection?: { commitContributionsByRepository: { contributions: { nodes: { occurredAt: string; commitCount: number }[] } }[] } };
-    }>(query, { login: username, from: from.toISOString(), to: to.toISOString() });
-    for (const repo of data?.user?.contributionsCollection?.commitContributionsByRepository ?? []) {
-      for (const node of repo.contributions.nodes) {
+    const data = await graphql<{ user?: { contributionsCollection?: { commitContributionsByRepository: Node[] } } }>(
+      query,
+      { login: username, from: from.toISOString(), to: to.toISOString() },
+    );
+    for (const entry of data?.user?.contributionsCollection?.commitContributionsByRepository ?? []) {
+      let commits = 0;
+      for (const node of entry.contributions.nodes) {
         const day = node.occurredAt.slice(0, 10);
-        map.set(day, (map.get(day) ?? 0) + node.commitCount);
+        summary.byDay.set(day, (summary.byDay.get(day) ?? 0) + node.commitCount);
+        commits += node.commitCount;
       }
+      const r = entry.repository;
+      if (!r) continue;
+      summary.repos.push({
+        fullName: r.nameWithOwner,
+        name: r.name,
+        owner: r.owner.login,
+        description: r.description,
+        url: r.url,
+        homepage: r.homepageUrl || null,
+        language: r.primaryLanguage?.name ?? null,
+        topics: r.repositoryTopics.nodes.map((n) => n.topic.name),
+        stars: r.stargazerCount,
+        isFork: r.isFork,
+        isPrivate: r.isPrivate,
+        pushedAt: r.pushedAt,
+        commits,
+      });
     }
   } catch (err) {
-    logger.warn({ err, username }, "fetchCommitCountsByDay failed; falling back to events only");
+    logger.warn({ err, username }, "fetchContributionSummary failed; falling back to events only");
   }
-  return map;
+  return summary;
+}
+
+/** Exact commit counts per day; see fetchContributionSummary. */
+export async function fetchCommitCountsByDay(username: string, from: Date, to: Date): Promise<Map<string, number>> {
+  return (await fetchContributionSummary(username, from, to)).byDay;
 }
 
 export async function fetchGitHubUser(username: string): Promise<GitHubUserData | null> {

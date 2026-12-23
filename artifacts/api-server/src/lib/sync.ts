@@ -1,4 +1,4 @@
-import { db, studentsTable, dailyActivityTable } from "@workspace/db";
+import { db, studentsTable, dailyActivityTable, studentProjectsTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { logger } from "./logger";
 import { config } from "./config";
@@ -7,7 +7,7 @@ import {
   fetchGitHubUser,
   fetchUserRepos,
   fetchUserEvents,
-  fetchCommitCountsByDay,
+  fetchContributionSummary,
   processEvents,
   groupEventsByDate,
   calculateScore,
@@ -17,6 +17,7 @@ import {
 } from "./github";
 import { todayStr } from "./dateUtils";
 import { getScoringWeights } from "./scoringConfig";
+import { buildProjects, PROJECT_WINDOW_DAYS, type ProjectRow } from "./projects";
 
 export interface DayRow {
   date: string;
@@ -186,13 +187,14 @@ export async function syncStudent(username: string): Promise<SyncResult> {
     }
 
     const to = new Date();
-    const from = new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const [userData, repos, events, graphqlCommits] = await Promise.all([
+    const from = new Date(to.getTime() - PROJECT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+    const [userData, repos, events, contributions] = await Promise.all([
       fetchGitHubUser(username),
       fetchUserRepos(username),
       fetchUserEvents(username, 3),
-      fetchCommitCountsByDay(username, from, to),
+      fetchContributionSummary(username, from, to),
     ]);
+    const graphqlCommits = contributions.byDay;
 
     if (!userData) {
       return { success: false, username, commitsFound: 0, daysBackfilled: 0, message: "GitHub user not found" };
@@ -210,7 +212,10 @@ export async function syncStudent(username: string): Promise<SyncResult> {
       totalStars: ownRepos.reduce((sum, r) => sum + r.stargazers_count, 0),
     });
 
-    logger.info({ username, commits: totals.totalCommits, daysBackfilled, score: totals.score }, "Student synced");
+    const projects = buildProjects(username, events, repos, contributions.repos, to);
+    await saveProjects(student.id, projects);
+
+    logger.info({ username, commits: totals.totalCommits, daysBackfilled, projects: projects.length, score: totals.score }, "Student synced");
     return { success: true, username, commitsFound: totals.totalCommits, daysBackfilled };
   } catch (err) {
     logger.error({ err, username }, "Failed to sync student");
@@ -222,6 +227,17 @@ export async function syncStudent(username: string): Promise<SyncResult> {
       message: err instanceof Error ? err.message : "Unknown error",
     };
   }
+}
+
+/** Replace a student's stored projects with a fresh list, atomically. */
+export async function saveProjects(studentId: number, projects: ProjectRow[]): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.delete(studentProjectsTable).where(eq(studentProjectsTable.studentId, studentId));
+    if (projects.length === 0) return;
+    await tx.insert(studentProjectsTable).values(
+      projects.map((p) => ({ ...p, studentId, updatedAt: new Date() })),
+    );
+  });
 }
 
 /** Run tasks with at most `concurrency` in flight. */

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 
 // buildDailyRows is pure, but sync.ts imports the DB module at load time.
-vi.mock("@workspace/db", () => ({ db: {}, studentsTable: {}, dailyActivityTable: {} }));
+vi.mock("@workspace/db", () => ({ db: {}, studentsTable: {}, dailyActivityTable: {}, studentProjectsTable: {} }));
 
 const { buildDailyRows } = await import("./sync");
 

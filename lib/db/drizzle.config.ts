@@ -7,7 +7,8 @@ const url = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL || "postgr
 export default defineConfig({
   // Forward slashes so drizzle-kit's glob engine works on Windows too.
   schema: path.join(__dirname, "./src/schema/index.ts").replace(/\\/g, "/"),
-  out: path.join(__dirname, "./migrations").replace(/\\/g, "/"),
+  // Relative: drizzle-kit joins this with the cwd when reading snapshots.
+  out: "./migrations",
   dialect: "postgresql",
   dbCredentials: { url },
 });

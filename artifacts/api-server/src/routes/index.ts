@@ -14,6 +14,7 @@ import aiQueryRouter from "./aiQuery";
 import contributionsRouter from "./contributions";
 import adminRouter from "./admin";
 import reposRouter from "./repos";
+import projectsRouter from "./projects";
 import goalsRouter from "./goals";
 import webhooksRouter from "./webhooks";
 import authRouter from "./auth";
@@ -36,6 +37,7 @@ router.use(aiQueryRouter);
 router.use(contributionsRouter);
 router.use(adminRouter);
 router.use(reposRouter);
+router.use(projectsRouter);
 router.use(goalsRouter);
 router.use(webhooksRouter);
 

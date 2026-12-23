@@ -95,6 +95,8 @@ New endpoints:
 | GET | `/api/admin/status` | DB, quota, last sync, integrations, counts |
 | GET | `/api/admin/sync-runs` | Sync history |
 | GET | `/api/admin/audit-log` | Audit trail |
+| GET | `/api/stats/projects?days=7\|14\|30&batch=` | What students are building: active repos per student, tech in use, team projects, quiet students |
+| GET | `/api/students/:username/projects` | A student's active repositories (last 30 days) |
 
 ### Database (`lib/db`)
 

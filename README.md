@@ -16,6 +16,7 @@ GitHub intelligence for every student. The tracker syncs each student's GitHub a
 | **Landing page** | Public home page at `/` with live numbers from the deployment |
 | **Dashboard** | Headline stats, daily activity, top performers, students who need attention |
 | **Analytics** | Engagement funnel, commit distribution, Gini inequality and top-10% share, PR merge rate, 12-week active-student trend, consistency leaders, explainable at-risk list (CSV export), per-batch health |
+| **What students are building** | Each student's most active repositories over the last 30 days (description, language, topics, commits, latest activity, live link), the tech the cohort uses, team projects several students commit to, and who has no visible work. Collected on every sync; exact per-repo commit counts and org repos need `GITHUB_TOKEN` |
 | **Leaderboard** | Daily / weekly / monthly / all-time, batch filter, **real rank movement** versus the previous period, CSV export |
 | **Student profile** | Repos, languages, yearly heatmap, streaks, badges, skill ratings, weekly goals, and an insights card: consistency, longest streak, best day, weekday pattern, 12-week trend, cohort percentile, PR merge rate |
 | **Batches & Compare** | Batch trends and comparisons; head-to-head student comparison |

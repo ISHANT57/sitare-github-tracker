@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { YearlyHeatmap } from "@/components/YearlyHeatmap";
 import { StudentInsights } from "@/components/StudentInsights";
+import { StudentProjects } from "@/components/StudentProjects";
 import { BadgeCollection } from "@/components/BadgeCollection";
 import { SkillRatings } from "@/components/SkillRatings";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
@@ -467,6 +468,7 @@ export default function StudentProfile() {
             </CardContent>
           </Card>
 
+          {username && <StudentProjects username={username} />}
           {username && <StudentInsights username={username} />}
 
           <div className="grid md:grid-cols-2 gap-6">

@@ -14,6 +14,7 @@ import { apiFetch } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 
 import { EmptyState, Eyebrow } from "@/components/PageHeader";
+import { ProjectsOverview } from "@/components/ProjectsOverview";
 interface StudentLite { id: number; username: string; name: string; batch: string; avatarUrl: string | null }
 interface CohortAnalytics {
   windowDays: number;
@@ -101,6 +102,8 @@ export default function Analytics() {
           </>
         )}
       </div>
+
+      <ProjectsOverview days={days} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
