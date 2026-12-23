@@ -24,7 +24,33 @@ const sections = [
   },
 ];
 
+export function BrandMark() {
+  return (
+    <Link href="/" className="flex items-center gap-2.5">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card shadow-sm">
+        <GitBranch className="h-4 w-4 text-primary" />
+      </span>
+      <span className="leading-tight">
+        <span className="block text-sm font-semibold tracking-tight">
+          Sitare <span className="text-primary">Tracker</span>
+        </span>
+        <span className="block text-[11px] text-muted-foreground">GitHub Intelligence</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Desktop sidebar: always visible from the lg breakpoint up. */
 export function Sidebar() {
+  return (
+    <aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+      <SidebarContent />
+    </aside>
+  );
+}
+
+/** Logo, navigation and account area, shared by the desktop sidebar and the mobile drawer. */
+export function SidebarContent() {
   const [location] = useLocation();
   const { isAdmin } = useAuth();
   const groups = isAdmin
@@ -32,18 +58,10 @@ export function Sidebar() {
     : sections;
 
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-      <Link href="/" className="flex h-16 shrink-0 items-center gap-2.5 px-5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card shadow-sm">
-          <GitBranch className="h-4 w-4 text-primary" />
-        </span>
-        <span className="leading-tight">
-          <span className="block text-sm font-semibold tracking-tight">
-            Sitare <span className="text-primary">Tracker</span>
-          </span>
-          <span className="block text-[11px] text-muted-foreground">GitHub Intelligence</span>
-        </span>
-      </Link>
+    <div className="flex h-full flex-col">
+      <div className="flex h-16 shrink-0 items-center px-5">
+        <BrandMark />
+      </div>
 
       <nav className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
         {groups.map((group) => (
@@ -90,6 +108,6 @@ export function Sidebar() {
           </Link>
         </div>
       </div>
-    </aside>
+    </div>
   );
 }
