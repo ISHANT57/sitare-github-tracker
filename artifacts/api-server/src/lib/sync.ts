@@ -6,6 +6,7 @@ import { tryStartSync, tickSync, finishSync, recordRunStart, recordRunEnd, setSy
 import {
   fetchGitHubUser,
   fetchGitHubUserById,
+  fetchLatestCommit,
   fetchUserRepos,
   fetchUserEvents,
   fetchContributionSummary,
@@ -18,7 +19,7 @@ import {
 } from "./github";
 import { todayStr } from "./dateUtils";
 import { getScoringWeights } from "./scoringConfig";
-import { buildProjects, PROJECT_WINDOW_DAYS, type ProjectRow } from "./projects";
+import { applyLatestCommit, buildProjects, mostRecentProject, PROJECT_WINDOW_DAYS, type ProjectRow } from "./projects";
 import { resolveGitHubIdentity } from "./identity";
 import { auditSystem } from "./audit";
 
@@ -233,7 +234,14 @@ export async function syncStudent(requestedUsername: string): Promise<SyncResult
     });
 
     const projects = buildProjects(username, events, repos, contributions.repos, to);
+    // One extra call: the newest commit on the repo they touched last.
+    const latest = mostRecentProject(projects);
+    if (latest) {
+      const commit = await fetchLatestCommit(latest.repoFullName, username, from).catch(() => null);
+      if (commit) applyLatestCommit(latest, commit);
+    }
     await saveProjects(student.id, projects);
+    await db.update(studentsTable).set({ privateContributions30d: contributions.privateContributions }).where(eq(studentsTable.id, student.id));
 
     logger.info({ username, commits: totals.totalCommits, daysBackfilled, projects: projects.length, score: totals.score }, "Student synced");
     return { success: true, username, commitsFound: totals.totalCommits, daysBackfilled };

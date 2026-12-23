@@ -8,6 +8,8 @@ export const studentsTable = pgTable("students", {
   username: text("username").notNull().unique(),
   // GitHub's permanent account id: survives username changes, so sync can follow renames.
   githubId: bigint("github_id", { mode: "number" }),
+  // Contributions to private repos in the last 30 days (names are never stored).
+  privateContributions30d: integer("private_contributions_30d").notNull().default(0),
   batch: text("batch").notNull(),
   avatarUrl: text("avatar_url"),
   bio: text("bio"),

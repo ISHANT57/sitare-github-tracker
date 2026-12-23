@@ -307,6 +307,31 @@ export interface ContributionSummary {
   byDay: Map<string, number>;
   /** Every repository committed to in the window, with its details. */
   repos: ContributedRepo[];
+  /**
+   * Contributions to private repositories in the window: those hidden from
+   * the token (counted only when the student shows private contributions on
+   * their profile) plus commits to private repos the token can see.
+   */
+  privateContributions: number;
+}
+
+export interface LatestCommit {
+  sha: string;
+  message: string;
+  url: string;
+  date: string | null;
+}
+
+/** The student's newest commit in one repository (one REST call), if any. */
+export async function fetchLatestCommit(repoFullName: string, username: string, since: Date): Promise<LatestCommit | null> {
+  if (!isValidGitHubLogin(username) || !/^[\w.-]+\/[\w.-]+$/.test(repoFullName)) return null;
+  const params = new URLSearchParams({ author: username, per_page: "1", since: since.toISOString() });
+  const list = await githubRequest<{ sha: string; html_url: string; commit: { message: string; author?: { date?: string } | null; committer?: { date?: string } | null } }[]>(
+    `${GITHUB_API_BASE}/repos/${repoFullName}/commits?${params.toString()}`,
+  );
+  const c = Array.isArray(list) ? list[0] : undefined;
+  if (!c) return null;
+  return { sha: c.sha, message: c.commit.message, url: c.html_url, date: c.commit.author?.date ?? c.commit.committer?.date ?? null };
 }
 
 /**
@@ -316,12 +341,13 @@ export interface ContributionSummary {
  * and private repos when the user has opted in to showing them.
  */
 export async function fetchContributionSummary(username: string, from: Date, to: Date): Promise<ContributionSummary> {
-  const summary: ContributionSummary = { byDay: new Map(), repos: [] };
+  const summary: ContributionSummary = { byDay: new Map(), repos: [], privateContributions: 0 };
   if (!config.githubToken || !isValidGitHubLogin(username)) return summary;
   const query = `
     query($login: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $login) {
         contributionsCollection(from: $from, to: $to) {
+          restrictedContributionsCount
           commitContributionsByRepository(maxRepositories: 100) {
             repository {
               nameWithOwner name description url homepageUrl stargazerCount isFork isPrivate pushedAt
@@ -344,10 +370,11 @@ export async function fetchContributionSummary(username: string, from: Date, to:
     contributions: { totalCount: number; nodes: { occurredAt: string; commitCount: number }[] };
   };
   try {
-    const data = await graphql<{ user?: { contributionsCollection?: { commitContributionsByRepository: Node[] } } }>(
+    const data = await graphql<{ user?: { contributionsCollection?: { restrictedContributionsCount?: number; commitContributionsByRepository: Node[] } } }>(
       query,
       { login: username, from: from.toISOString(), to: to.toISOString() },
     );
+    summary.privateContributions = data?.user?.contributionsCollection?.restrictedContributionsCount ?? 0;
     for (const entry of data?.user?.contributionsCollection?.commitContributionsByRepository ?? []) {
       let commits = 0;
       for (const node of entry.contributions.nodes) {
@@ -357,6 +384,7 @@ export async function fetchContributionSummary(username: string, from: Date, to:
       }
       const r = entry.repository;
       if (!r) continue;
+      if (r.isPrivate) summary.privateContributions += commits;
       summary.repos.push({
         fullName: r.nameWithOwner,
         name: r.name,

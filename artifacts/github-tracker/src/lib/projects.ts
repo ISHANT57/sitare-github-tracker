@@ -19,6 +19,7 @@ export interface Project {
   stars: number;
   commits30d: number;
   latestMessage: string | null;
+  latestCommitUrl?: string | null;
   lastActivityAt: string | null;
   isOwner: boolean;
   isFork: boolean;

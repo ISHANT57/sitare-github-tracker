@@ -148,8 +148,8 @@ export default function StudentProfile() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center space-x-4">
-          <Button variant="ghost" size="icon" onClick={() => setLocation("/students")} className="mr-2 shrink-0">
+        <div className="flex min-w-0 max-w-full items-center gap-3 sm:gap-4">
+          <Button variant="ghost" size="icon" onClick={() => setLocation("/students")} className="shrink-0">
             <ChevronLeft className="h-4 w-4" />
           </Button>
           {isProfileLoading ? (
@@ -160,7 +160,7 @@ export default function StudentProfile() {
               <AvatarFallback className="text-xl">{profile?.student.name.substring(0, 2).toUpperCase()}</AvatarFallback>
             </Avatar>
           )}
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             {isProfileLoading ? (
               <>
                 <Skeleton className="h-8 w-48" />
@@ -168,8 +168,8 @@ export default function StudentProfile() {
               </>
             ) : (
               <>
-                <h1 className="text-2xl font-bold tracking-tight">{profile?.student.name}</h1>
-                <div className="flex items-center text-sm text-muted-foreground space-x-3">
+                <h1 className="truncate text-2xl font-bold tracking-tight">{profile?.student.name}</h1>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                   <a
                     href={`https://github.com/${profile?.student.username}`}
                     target="_blank"

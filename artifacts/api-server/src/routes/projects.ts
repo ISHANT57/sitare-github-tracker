@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
 import { db, studentProjectsTable } from "@workspace/db";
-import { desc, eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { TtlCache } from "../lib/cache";
 import { findStudent, listStudents, param } from "../lib/queries";
-import { summarizeCohortProjects, toProjectDto } from "../lib/projects";
+import { PROJECT_WINDOW_DAYS, summarizeCohortProjects, toProjectDto } from "../lib/projects";
 
 const router: IRouter = Router();
 
@@ -33,7 +33,7 @@ router.get("/stats/projects", async (req, res): Promise<void> => {
   res.json(result);
 });
 
-/** GET /students/:username/projects: everything the student is building, most active first. */
+/** GET /students/:username/projects: the student's active projects, most recently worked on first, plus their private-repo contribution count. */
 router.get("/students/:username/projects", async (req, res): Promise<void> => {
   const student = await findStudent(param(req.params.username));
   if (!student) {
@@ -44,9 +44,14 @@ router.get("/students/:username/projects", async (req, res): Promise<void> => {
     .select()
     .from(studentProjectsTable)
     .where(eq(studentProjectsTable.studentId, student.id))
-    .orderBy(desc(studentProjectsTable.commits30d), desc(studentProjectsTable.lastActivityAt));
+    .orderBy(sql`${studentProjectsTable.lastActivityAt} desc nulls last`, desc(studentProjectsTable.commits30d));
   const updatedAt = rows.reduce<number>((m, r) => Math.max(m, r.updatedAt?.getTime() ?? 0), 0);
-  res.json({ projects: rows.map(toProjectDto), updatedAt: updatedAt ? new Date(updatedAt).toISOString() : null });
+  res.json({
+    projects: rows.map(toProjectDto),
+    privateContributions: student.privateContributions30d ?? 0,
+    days: PROJECT_WINDOW_DAYS,
+    updatedAt: updatedAt ? new Date(updatedAt).toISOString() : null,
+  });
 });
 
 export default router;

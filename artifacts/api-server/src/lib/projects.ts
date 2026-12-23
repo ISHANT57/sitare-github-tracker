@@ -12,6 +12,8 @@ export interface ProjectRow {
   stars: number;
   commits30d: number;
   latestMessage: string | null;
+  /** Link to the student's newest commit, when it was looked up. */
+  latestCommitUrl?: string | null;
   lastActivityAt: Date | null;
   isOwner: boolean;
   isFork: boolean;
@@ -156,6 +158,23 @@ export function buildProjects(
   return rows.slice(0, limit);
 }
 
+/** The project the student worked on most recently. */
+export function mostRecentProject<T extends { lastActivityAt: Date | null }>(projects: T[]): T | null {
+  let best: T | null = null;
+  for (const p of projects) {
+    if (p.lastActivityAt && (!best?.lastActivityAt || p.lastActivityAt > best.lastActivityAt)) best = p;
+  }
+  return best;
+}
+
+/** Fill in the student's newest commit on a project (message, link, time). */
+export function applyLatestCommit(project: ProjectRow, commit: { message: string; url: string; date: string | null }): void {
+  project.latestMessage = cleanCommitMessage(commit.message) ?? project.latestMessage;
+  project.latestCommitUrl = /^https:\/\/github\.com\//.test(commit.url) ? commit.url : null;
+  const at = commit.date ? new Date(commit.date) : null;
+  if (at && !Number.isNaN(at.getTime()) && (!project.lastActivityAt || at > project.lastActivityAt)) project.lastActivityAt = at;
+}
+
 /* ── Cohort view ────────────────────────────────────────────────────────── */
 
 export interface ProjectStudent {
@@ -182,6 +201,7 @@ export interface ProjectDto {
   stars: number;
   commits30d: number;
   latestMessage: string | null;
+  latestCommitUrl: string | null;
   lastActivityAt: string | null;
   isOwner: boolean;
   isFork: boolean;
@@ -199,6 +219,7 @@ export function toProjectDto(p: ProjectRow): ProjectDto {
     stars: p.stars,
     commits30d: p.commits30d,
     latestMessage: p.latestMessage,
+    latestCommitUrl: p.latestCommitUrl ?? null,
     lastActivityAt: p.lastActivityAt ? new Date(p.lastActivityAt).toISOString() : null,
     isOwner: p.isOwner,
     isFork: p.isFork,

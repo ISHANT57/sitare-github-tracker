@@ -18,6 +18,7 @@ export const studentProjectsTable = pgTable("student_projects", {
   stars: integer("stars").notNull().default(0),
   commits30d: integer("commits_30d").notNull().default(0),
   latestMessage: text("latest_message"),
+  latestCommitUrl: text("latest_commit_url"),
   lastActivityAt: timestamp("last_activity_at"),
   isOwner: boolean("is_owner").notNull().default(true),
   isFork: boolean("is_fork").notNull().default(false),

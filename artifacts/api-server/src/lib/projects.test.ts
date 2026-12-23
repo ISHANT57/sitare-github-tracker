@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildProjects, cleanCommitMessage, summarizeCohortProjects, type StoredProject } from "./projects";
+import { applyLatestCommit, buildProjects, cleanCommitMessage, mostRecentProject, summarizeCohortProjects, type ProjectRow, type StoredProject } from "./projects";
 import type { ContributedRepo, GitHubEvent, GitHubRepo } from "./github";
 
 const NOW = new Date("2026-03-31T12:00:00Z");
@@ -154,5 +154,34 @@ describe("summarizeCohortProjects", () => {
   it("narrows to the requested window", () => {
     const s = summarizeCohortProjects(students, projects, NOW, 7);
     expect(s.students.find((b) => b.student.username === "ravi")!.projects.map((p) => p.name)).toEqual(["hack"]);
+  });
+});
+
+describe("latest work", () => {
+  const row = (name: string, at: string | null): ProjectRow => ({
+    repoFullName: `me/${name}`, name, description: null, url: `https://github.com/me/${name}`, homepage: null,
+    language: null, topics: [], stars: 0, commits30d: 1, latestMessage: null, lastActivityAt: at ? new Date(at) : null, isOwner: true, isFork: false,
+  });
+
+  it("picks the most recently touched project, not the busiest", () => {
+    const busy = { ...row("busy", "2026-12-01T00:00:00Z"), commits30d: 90 };
+    const recent = row("recent", "2026-12-20T00:00:00Z");
+    expect(mostRecentProject([busy, recent, row("none", null)])?.name).toBe("recent");
+    expect(mostRecentProject([row("none", null)])).toBeNull();
+  });
+
+  it("fills in the newest commit's message, link and time", () => {
+    const p = row("app", "2026-12-10T00:00:00Z");
+    applyLatestCommit(p, { message: "Fix login\n\nlong body", url: "https://github.com/me/app/commit/abc", date: "2026-12-21T08:00:00Z" });
+    expect(p.latestMessage).toBe("Fix login");
+    expect(p.latestCommitUrl).toBe("https://github.com/me/app/commit/abc");
+    expect(p.lastActivityAt?.toISOString()).toBe("2026-12-21T08:00:00.000Z");
+  });
+
+  it("ignores non-GitHub commit links and older dates", () => {
+    const p = row("app", "2026-12-22T00:00:00Z");
+    applyLatestCommit(p, { message: "x", url: "javascript:alert(1)", date: "2026-12-01T00:00:00Z" });
+    expect(p.latestCommitUrl).toBeNull();
+    expect(p.lastActivityAt?.toISOString()).toBe("2026-12-22T00:00:00.000Z");
   });
 });
