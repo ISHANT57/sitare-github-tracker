@@ -115,7 +115,7 @@ function Nav() {
     ["Self-host", "#install"],
   ];
   return (
-    <header className="sticky top-3 z-50 mx-auto flex max-w-6xl items-center justify-between px-4">
+    <header className="sticky top-3 z-50 mx-auto flex max-w-[1440px] items-center justify-between px-3 sm:px-6 lg:px-10">
       <a href="#top" className="flex items-center gap-2.5 rounded-2xl px-2 py-1.5" style={{ background: `${C.bg}cc`, backdropFilter: "blur(8px)" }}>
         <span className="grid h-8 w-8 place-items-center rounded-lg" style={{ background: C.accentSoft, color: C.accent }}>
           <Activity className="h-4 w-4" />
@@ -206,12 +206,12 @@ function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
       <Circuit />
-      <div className="relative mx-auto grid max-w-6xl gap-12 px-6 pb-20 pt-20 lg:grid-cols-[1.1fr_0.8fr_1fr] lg:items-center">
+      <div className="relative mx-auto grid max-w-[1440px] gap-12 px-5 sm:px-8 lg:px-12 pb-20 pt-20 lg:grid-cols-[1.1fr_0.8fr_1fr] lg:items-center">
         <Reveal className="space-y-7">
           <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs" style={{ borderColor: C.line, background: C.card, color: C.muted }}>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> v1.0 · Open source · Self-hostable
           </span>
-          <h1 className="text-5xl font-bold leading-[1.02] tracking-tight md:text-6xl" style={{ color: C.ink }}>
+          <h1 className="text-5xl font-bold leading-[1.02] tracking-tight md:text-6xl xl:text-7xl" style={{ color: C.ink }}>
             GitHub
             <br />
             Intelligence
@@ -275,7 +275,7 @@ function LiveStrip() {
     { label: "Batches", value: data?.batchCount },
   ];
   return (
-    <section className="mx-auto max-w-6xl px-6">
+    <section className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
       <Reveal>
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border md:grid-cols-4" style={{ borderColor: C.line, background: C.line }}>
           {items.map((i) => (
@@ -297,7 +297,7 @@ function LiveStrip() {
 function Stack() {
   const chips = ["GitHub REST + GraphQL", "PostgreSQL", "Drizzle ORM", "Express 5", "React 19", "TanStack Query", "Recharts", "OpenAPI", "Zod", "Vitest", "Docker", "GitHub Actions"];
   return (
-    <section className="mx-auto mt-16 grid max-w-6xl gap-6 px-6 md:grid-cols-[2fr_1fr]">
+    <section className="mx-auto mt-16 grid max-w-[1440px] gap-6 px-5 sm:px-8 lg:px-12 md:grid-cols-[2fr_1fr]">
       <Reveal>
         <Card>
           <div className="mb-4 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.2em]">
@@ -404,7 +404,7 @@ function MiniHeatmap() {
 
 function Preview() {
   return (
-    <section id="analytics" className="mx-auto mt-28 max-w-6xl px-6">
+    <section id="analytics" className="mx-auto mt-28 max-w-[1440px] px-5 sm:px-8 lg:px-12">
       <SectionHead
         eyebrow="Live class workspace"
         title={<>Leaderboards, alerts and <span style={{ color: "#8f877b" }}>streaks, live.</span></>}
@@ -434,7 +434,7 @@ const FEATURES = [
 
 function Features() {
   return (
-    <section id="features" className="mx-auto mt-28 max-w-6xl px-6">
+    <section id="features" className="mx-auto mt-28 max-w-[1440px] px-5 sm:px-8 lg:px-12">
       <SectionHead
         eyebrow="Everything in one place"
         title={<>Insight across <span style={{ color: "#8f877b" }}>every view.</span></>}
@@ -472,7 +472,7 @@ function Pipeline() {
     { icon: Bell, title: "Act", body: "Leaderboards, risk alerts, goals and exports for instructors and students." },
   ];
   return (
-    <section id="pipeline" className="mx-auto mt-28 max-w-6xl px-6">
+    <section id="pipeline" className="mx-auto mt-28 max-w-[1440px] px-5 sm:px-8 lg:px-12">
       <SectionHead
         eyebrow="End-to-end pipeline"
         title={<>From GitHub to insight <span style={{ color: "#8f877b" }}>every day.</span></>}
@@ -518,7 +518,7 @@ function Pipeline() {
 /* ── CTA + footer ───────────────────────────────────────────────────────── */
 function Cta() {
   return (
-    <section className="mx-auto mt-28 max-w-6xl px-6">
+    <section className="mx-auto mt-28 max-w-[1440px] px-5 sm:px-8 lg:px-12">
       <Reveal>
         <div className="relative overflow-hidden rounded-[2rem] px-8 py-16 text-center" style={{ background: C.ink }}>
           <div className="absolute inset-0 opacity-30" style={{ background: `radial-gradient(600px circle at 50% 0%, ${C.accent}, transparent 60%)` }} />
@@ -542,7 +542,7 @@ function Cta() {
 
 function Footer() {
   return (
-    <footer className="mx-auto mt-20 flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t px-6 py-10 text-sm" style={{ borderColor: C.line, color: C.muted }}>
+    <footer className="mx-auto mt-20 flex max-w-[1440px] flex-wrap items-center justify-between gap-4 border-t px-5 sm:px-8 lg:px-12 py-10 text-sm" style={{ borderColor: C.line, color: C.muted }}>
       <span className="flex items-center gap-2"><Activity className="h-4 w-4" style={{ color: C.accent }} /> Sitare GitHub Tracker · MIT licensed</span>
       <span className="flex gap-6">
         <Link href="/dashboard" className="hover:underline">Dashboard</Link>
