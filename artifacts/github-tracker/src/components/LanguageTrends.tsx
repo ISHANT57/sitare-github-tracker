@@ -5,6 +5,8 @@ import {
   ResponsiveContainer, Legend,
 } from "recharts";
 
+import { Code2 } from "lucide-react";
+import { EmptyState } from "@/components/PageHeader";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface TrendData {
@@ -35,9 +37,7 @@ export function LanguageTrends() {
   if (isLoading) return <Skeleton className="h-[260px] w-full" />;
   if (!data || data.series.length === 0) {
     return (
-      <div className="h-[260px] flex items-center justify-center text-sm text-muted-foreground">
-        No language data available yet
-      </div>
+      <EmptyState icon={Code2} className="h-[260px]" title="No language data yet" description="Languages come from the repos students push to." />
     );
   }
 

@@ -17,6 +17,7 @@ import { WeeklyReport } from "@/components/WeeklyReport";
 import { ScoringConfigPanel } from "@/components/ScoringConfigPanel";
 import { useAuth, signInUrl } from "@/hooks/use-auth";
 
+import { EmptyState, Eyebrow } from "@/components/PageHeader";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const LANG_COLORS: Record<string, string> = {
@@ -130,14 +131,15 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col gap-2">
+        <Eyebrow>Overview</Eyebrow>
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Dashboard</h1>
         <p className="text-muted-foreground">Overview of student activity and performance across all batches.</p>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           title="Total Students"
           value={stats?.totalStudents}
@@ -284,9 +286,7 @@ export default function Dashboard() {
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="flex h-[300px] items-center justify-center text-muted-foreground">
-                No activity data available
-              </div>
+              <EmptyState icon={Activity} className="h-[300px]" title="No activity yet" description="Commits will chart here after the first sync." />
             )}
           </CardContent>
         </Card>
@@ -587,7 +587,7 @@ export default function Dashboard() {
               ))}
             </div>
           ) : (
-            <div className="py-6 text-center text-muted-foreground">No leaderboard data available</div>
+            <EmptyState icon={Trophy} title="No rankings yet" description="Sync students to build this week's leaderboard." />
           )}
         </CardContent>
       </Card>
@@ -598,15 +598,15 @@ export default function Dashboard() {
 function KpiCard({ title, value, icon, loading }: { title: string; value?: React.ReactNode; icon: React.ReactNode; loading: boolean }) {
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        {icon}
-      </CardHeader>
-      <CardContent>
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
+          <span className="truncate">{title}</span>
+          <span className="shrink-0 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
+        </div>
         {loading ? (
-          <Skeleton className="h-8 w-20" />
+          <Skeleton className="mt-3 h-8 w-20" />
         ) : (
-          <div className="text-2xl font-bold">{value || 0}</div>
+          <div className="mt-3 font-mono text-2xl font-semibold tracking-tight sm:text-3xl">{value || 0}</div>
         )}
       </CardContent>
     </Card>

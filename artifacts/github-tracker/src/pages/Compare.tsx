@@ -18,6 +18,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 
+import { Eyebrow } from "@/components/PageHeader";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface CompareProfile {
@@ -75,10 +76,10 @@ export default function Compare() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-8">
       <div className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl flex items-center gap-2">
-          <Users className="h-8 w-8 text-primary" />
+        <Eyebrow>Head to head</Eyebrow>
+        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
           Compare Students
         </h1>
         <p className="text-muted-foreground">

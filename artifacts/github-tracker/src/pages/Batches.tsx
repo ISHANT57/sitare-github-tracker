@@ -8,6 +8,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 
+import { EmptyState, Eyebrow } from "@/components/PageHeader";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface BatchSummary {
@@ -51,8 +52,9 @@ export default function Batches() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-8">
       <div className="space-y-1">
+        <Eyebrow>Cohorts</Eyebrow>
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Batches</h1>
         <p className="text-muted-foreground">Cohort-level performance and trends across all batches.</p>
       </div>
@@ -83,9 +85,8 @@ export default function Batches() {
             ))}
         {!isSummariesLoading && (!summaries || summaries.length === 0) && (
           <Card className="sm:col-span-2 lg:col-span-3">
-            <CardContent className="p-8 text-center text-muted-foreground">
-              <Users className="mx-auto h-12 w-12 mb-4 opacity-20" />
-              No batches yet — add students to see cohort breakdowns.
+            <CardContent className="p-0">
+              <EmptyState icon={Users} title="No batches yet" description="Add students to see cohort breakdowns." />
             </CardContent>
           </Card>
         )}
@@ -103,9 +104,7 @@ export default function Batches() {
           {isTrendsLoading ? (
             <Skeleton className="h-[280px] w-full" />
           ) : !trends || trends.series.length === 0 || trends.batches.length === 0 ? (
-            <div className="h-[280px] flex items-center justify-center text-sm text-muted-foreground">
-              No trend data available yet
-            </div>
+            <EmptyState icon={TrendingUp} className="h-[280px]" title="No trend data yet" description="Weekly averages appear after a few days of activity." />
           ) : (
             <div className="h-[280px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -182,10 +181,7 @@ export default function Batches() {
                 ))}
             </div>
           ) : (
-            <div className="p-8 text-center text-muted-foreground">
-              <GitCommit className="mx-auto h-12 w-12 mb-4 opacity-20" />
-              No activity recorded this week.
-            </div>
+            <EmptyState icon={GitCommit} title="No activity this week" description="Batch totals update after the next sync." />
           )}
         </CardContent>
       </Card>

@@ -30,9 +30,21 @@ const queryClient = new QueryClient({
   },
 });
 
-const PageFallback = () => <div className="space-y-4 p-8"><Skeleton className="h-10 w-64" /><Skeleton className="h-64" /></div>;
+/** Loading placeholder shaped like a page: label, title, stat row and a main panel. */
+const PageFallback = () => (
+  <div className="space-y-8" aria-busy="true" aria-label="Loading page">
+    <div className="space-y-3">
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="h-9 w-56" />
+      <Skeleton className="h-4 w-80 max-w-full" />
+    </div>
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
+    </div>
+    <Skeleton className="h-72 rounded-2xl" />
+  </div>
+);
 
-/** The public landing page is light; the app shell is dark. */
 function ThemeSync() {
   const [location] = useLocation();
   useEffect(() => {
@@ -46,7 +58,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/">
-        <Suspense fallback={<PageFallback />}>
+        <Suspense fallback={<div className="min-h-screen bg-background" />}>
           <Landing />
         </Suspense>
       </Route>

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Plus, RefreshCw, Github, ExternalLink, X } from "lucide-react";
+import { Search, Plus, RefreshCw, Github, ExternalLink, X, Users } from "lucide-react";
 import { Link } from "wouter";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 
+import { EmptyState, Eyebrow } from "@/components/PageHeader";
 const studentSchema = z.object({
   name: z.string().min(2, "Name is required"),
   username: z.string().min(1, "GitHub username is required"),
@@ -261,9 +262,10 @@ export default function Students() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
+          <Eyebrow>Roster</Eyebrow>
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Students</h1>
           <p className="text-muted-foreground">Manage and track individual student progress.</p>
         </div>
@@ -377,8 +379,8 @@ export default function Students() {
                 ))
               ) : filteredStudents?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                    No students found.
+                  <TableCell colSpan={6}>
+                    <EmptyState icon={Users} title="No students found" description="Try another name, or clear the batch filter." />
                   </TableCell>
                 </TableRow>
               ) : (

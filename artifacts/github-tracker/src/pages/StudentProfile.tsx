@@ -227,7 +227,7 @@ export default function StudentProfile() {
 
       <div className="grid gap-6 md:grid-cols-4">
         {/* Stats Sidebar */}
-        <div className="space-y-6 md:col-span-1">
+        <div className="min-w-0 space-y-6 md:col-span-1">
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Metrics</CardTitle>
@@ -397,7 +397,7 @@ export default function StudentProfile() {
           </Card>
         </div>
 
-        <div className="md:col-span-3 space-y-6">
+        <div className="min-w-0 space-y-6 md:col-span-3">
           {/* Activity Chart */}
           <Card>
             <CardHeader>

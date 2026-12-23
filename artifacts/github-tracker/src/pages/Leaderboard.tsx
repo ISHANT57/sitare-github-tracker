@@ -11,6 +11,7 @@ import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { downloadCsv } from "@/lib/csv";
 
+import { EmptyState, Eyebrow } from "@/components/PageHeader";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 // Local calendar date (YYYY-MM-DD). toISOString() would give the UTC date, which
@@ -70,9 +71,10 @@ export default function Leaderboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
+          <Eyebrow>Rankings</Eyebrow>
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Leaderboard</h1>
           <p className="text-muted-foreground">
             {mode === "date"
@@ -155,7 +157,7 @@ export default function Leaderboard() {
       <div className="grid gap-4">
         {/* Top 3 Podiums */}
         {!isLoading && leaderboard && leaderboard.length >= 3 && (
-          <div className="grid grid-cols-3 gap-4 mb-6">
+          <div className="mb-6 grid grid-cols-3 gap-2 pt-4 sm:gap-4">
             <PodiumCard entry={leaderboard[1]} position={2} mode={mode} />
             <PodiumCard entry={leaderboard[0]} position={1} mode={mode} />
             <PodiumCard entry={leaderboard[2]} position={3} mode={mode} />
@@ -184,33 +186,33 @@ export default function Leaderboard() {
                   <div
                     key={entry.student.id}
                     className={cn(
-                      "p-4 flex items-center hover:bg-muted/30 transition-colors",
+                      "flex items-center px-3 py-3 transition-colors hover:bg-muted/30 sm:p-4",
                       mode === "date" && entry.commits === 0 && "opacity-40"
                     )}
                   >
-                    <div className="flex items-center justify-center w-10 text-lg font-mono font-bold text-muted-foreground mr-4">
+                    <div className="mr-2 flex w-7 shrink-0 items-center justify-center font-mono text-base font-bold text-muted-foreground sm:mr-4 sm:w-10 sm:text-lg">
                       {entry.rank}
                     </div>
-                    <div className="flex items-center flex-1">
-                      <Avatar className="h-10 w-10 mr-4 border border-border">
+                    <div className="flex min-w-0 flex-1 items-center">
+                      <Avatar className="mr-3 h-9 w-9 shrink-0 border border-border sm:mr-4 sm:h-10 sm:w-10">
                         <AvatarImage src={entry.student.avatarUrl || undefined} />
                         <AvatarFallback>{entry.student.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
-                      <div>
+                      <div className="min-w-0">
                         <Link
                           href={`/students/${entry.student.username}`}
-                          className="font-medium hover:text-primary transition-colors"
+                          className="block truncate font-medium transition-colors hover:text-primary"
                         >
                           {entry.student.name}
                         </Link>
                         <div className="flex items-center space-x-2 text-xs text-muted-foreground mt-1">
                           <span className="bg-secondary px-1.5 py-0.5 rounded-sm">{entry.student.batch}</span>
-                          <span>•</span>
-                          <span>@{entry.student.username}</span>
+                          <span className="hidden sm:inline">•</span>
+                          <span className="hidden truncate sm:inline">@{entry.student.username}</span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-8 text-right">
+                    <div className="flex shrink-0 items-center gap-3 text-right sm:gap-8">
                       {mode === "date" ? (
                         <div className="flex items-center gap-1.5">
                           <GitCommit className="h-4 w-4 text-muted-foreground" />
@@ -229,11 +231,11 @@ export default function Leaderboard() {
                             <div className="font-mono text-sm">{entry.repos}</div>
                             <div className="text-xs text-muted-foreground">repos</div>
                           </div>
-                          <div className="w-20">
-                            <div className="font-mono font-bold text-primary text-lg">{entry.score}</div>
+                          <div className="w-14 sm:w-20">
+                            <div className="font-mono text-lg font-bold text-primary">{entry.score}</div>
                             <div className="text-xs text-muted-foreground">score</div>
                           </div>
-                          <div className="w-12 flex justify-end">
+                          <div className="flex w-8 justify-end sm:w-12">
                             {entry.change > 0 ? (
                               <div className="flex items-center text-emerald-600 text-xs font-mono">
                                 <TrendingUp className="h-3 w-3 mr-1" />
@@ -257,14 +259,11 @@ export default function Leaderboard() {
                 ))}
               </div>
             ) : (
-              <div className="p-8 text-center text-muted-foreground">
-                <Trophy className="mx-auto h-12 w-12 mb-4 opacity-20" />
-                {mode === "date" ? (
-                  <p>No commits recorded for {selectedDate}. Try another date or sync first.</p>
-                ) : (
-                  <p>No leaderboard data available for the selected filters.</p>
-                )}
-              </div>
+              <EmptyState
+                icon={Trophy}
+                title={mode === "date" ? `No commits on ${selectedDate}` : "No rankings for these filters"}
+                description={mode === "date" ? "Try another date, or run a sync first." : "Try a different period or batch."}
+              />
             )}
           </CardContent>
         </Card>
@@ -284,41 +283,41 @@ function PodiumCard({ entry, position, mode }: { entry: any; position: number; m
     <Card
       className={cn(
         "relative overflow-hidden",
-        isFirst ? "border-primary/50 shadow-md transform -translate-y-4" : "mt-8"
+        isFirst ? "border-primary/50 shadow-md transform -translate-y-4" : "mt-6 sm:mt-8"
       )}
     >
       {isFirst && <div className="absolute top-0 left-0 right-0 h-1 bg-primary"></div>}
-      <CardContent className="p-6 flex flex-col items-center text-center">
+      <CardContent className="flex flex-col items-center p-3 text-center sm:p-6">
         <div className="relative mb-4">
           <Avatar
-            className={cn("border-2 border-background shadow-sm", isFirst ? "h-24 w-24" : "h-16 w-16")}
+            className={cn("border-2 border-background shadow-sm", isFirst ? "h-14 w-14 sm:h-24 sm:w-24" : "h-11 w-11 sm:h-16 sm:w-16")}
           >
             <AvatarImage src={entry.student.avatarUrl || undefined} />
             <AvatarFallback>{entry.student.name.substring(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className={cn("absolute -bottom-2 -right-2 bg-background rounded-full p-1 border", color)}>
-            <Medal className={isFirst ? "h-6 w-6" : "h-4 w-4"} />
+            <Medal className={isFirst ? "h-4 w-4 sm:h-6 sm:w-6" : "h-3 w-3 sm:h-4 sm:w-4"} />
           </div>
         </div>
         <Link
           href={`/students/${entry.student.username}`}
-          className="font-bold hover:text-primary transition-colors text-lg mb-1 truncate w-full"
+          className="mb-1 w-full truncate text-sm font-bold transition-colors hover:text-primary sm:text-lg"
         >
           {entry.student.name}
         </Link>
-        <span className="bg-secondary px-2 py-0.5 rounded text-xs text-muted-foreground mb-4">
+        <span className="mb-3 rounded bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground sm:mb-4 sm:text-xs">
           {entry.student.batch}
         </span>
-        <div className="w-full bg-muted/50 rounded-lg p-3">
+        <div className="w-full rounded-lg bg-muted/50 p-2 sm:p-3">
           {mode === "date" ? (
             <>
-              <div className="font-mono text-2xl font-bold text-primary">{entry.commits}</div>
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">Commits</div>
+              <div className="font-mono text-lg font-bold text-primary sm:text-2xl">{entry.commits}</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground sm:text-xs">Commits</div>
             </>
           ) : (
             <>
-              <div className="font-mono text-2xl font-bold text-primary">{entry.score}</div>
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">Score</div>
+              <div className="font-mono text-lg font-bold text-primary sm:text-2xl">{entry.score}</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground sm:text-xs">Score</div>
             </>
           )}
         </div>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow, parseISO } from "date-fns";
-import { CheckCircle2, XCircle, Database, Github, Clock, ShieldCheck, Upload, History } from "lucide-react";
+import { CheckCircle2, XCircle, Database, Github, Clock, ShieldCheck, Upload, History, ScrollText } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useAuth, signInUrl } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiFetch } from "@/lib/api";
 
+import { EmptyState, Eyebrow } from "@/components/PageHeader";
 interface SyncRun { id: number; type: string; trigger: string; status: string; total: number; succeeded: number; failed: number; error: string | null; startedAt: string; finishedAt: string | null }
 interface AuditEntry { id: number; actor: string; action: string; target: string | null; details: Record<string, unknown> | null; createdAt: string }
 interface Status {
@@ -91,13 +92,14 @@ export default function Admin() {
   const s = status.data;
   const rl = s?.githubRateLimit;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-8">
       <div className="space-y-1">
+        <Eyebrow>Operations</Eyebrow>
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Admin</h1>
         <p className="text-muted-foreground">System health, sync history, roster import and audit trail.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Card><CardContent className="p-5 space-y-1">
           <p className="text-xs uppercase text-muted-foreground flex items-center gap-2"><Database className="h-3.5 w-3.5" /> Database</p>
           <p className="text-xl font-semibold flex items-center gap-2">{s?.database ? <><CheckCircle2 className="h-5 w-5 text-primary" /> Healthy</> : <><XCircle className="h-5 w-5 text-destructive" /> Down</>}</p>
@@ -136,7 +138,7 @@ export default function Admin() {
           <CardHeader><CardTitle className="flex items-center gap-2"><History className="h-5 w-5" /> Sync history</CardTitle></CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-border max-h-96 overflow-y-auto text-sm">
-              {runs.data?.length === 0 && <p className="p-6 text-muted-foreground text-center">No syncs recorded yet.</p>}
+              {runs.data?.length === 0 && <EmptyState icon={History} title="No syncs yet" description="Runs from the schedule or the Sync button show up here." />}
               {runs.data?.map((r) => (
                 <div key={r.id} className="px-6 py-3 flex items-center gap-3">
                   <StatusBadge status={r.status} />
@@ -155,7 +157,7 @@ export default function Admin() {
           <CardHeader><CardTitle>Audit log</CardTitle><CardDescription>Every admin change, newest first</CardDescription></CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-border max-h-96 overflow-y-auto text-sm">
-              {auditLog.data?.length === 0 && <p className="p-6 text-muted-foreground text-center">Nothing yet.</p>}
+              {auditLog.data?.length === 0 && <EmptyState icon={ScrollText} title="No admin actions yet" description="Changes to students, scoring and syncs are recorded here." />}
               {auditLog.data?.map((a) => (
                 <div key={a.id} className="px-6 py-3">
                   <p><span className="font-medium">@{a.actor}</span> <code className="text-xs bg-muted px-1 rounded">{a.action}</code> {a.target && <span className="text-muted-foreground">{a.target}</span>}</p>

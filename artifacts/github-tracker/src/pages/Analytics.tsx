@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { AlertTriangle, Activity, GitPullRequest, Scale, Users, Flame, Download } from "lucide-react";
+import { AlertTriangle, Activity, GitPullRequest, Scale, Users, Flame, Download, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { apiFetch } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 
+import { EmptyState, Eyebrow } from "@/components/PageHeader";
 interface StudentLite { id: number; username: string; name: string; batch: string; avatarUrl: string | null }
 interface CohortAnalytics {
   windowDays: number;
@@ -33,12 +34,12 @@ const tooltipStyle = { backgroundColor: "hsl(var(--card))", border: "1px solid h
 function Kpi({ icon: Icon, label, value, hint }: { icon: typeof Users; label: string; value: string | number; hint: string }) {
   return (
     <Card>
-      <CardContent className="p-5">
-        <div className="flex items-center justify-between text-muted-foreground text-xs uppercase tracking-wider">
-          {label}
-          <Icon className="h-4 w-4" />
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
+          <span className="truncate">{label}</span>
+          <Icon className="h-4 w-4 shrink-0" />
         </div>
-        <div className="mt-2 text-3xl font-bold font-mono">{value}</div>
+        <div className="mt-3 font-mono text-2xl font-semibold tracking-tight sm:text-3xl">{value}</div>
         <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
       </CardContent>
     </Card>
@@ -70,9 +71,10 @@ export default function Analytics() {
 
   const e = data?.engagement;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
+          <Eyebrow>Cohort intelligence</Eyebrow>
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Analytics</h1>
           <p className="text-muted-foreground">Engagement, consistency and risk across the whole cohort.</p>
         </div>
@@ -87,7 +89,7 @@ export default function Analytics() {
 
       {error && <Card className="border-destructive/40"><CardContent className="p-4 text-destructive text-sm">{(error as Error).message}</CardContent></Card>}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {isLoading || !data ? (
           [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px]" />)
         ) : (
@@ -174,7 +176,7 @@ export default function Analytics() {
             {!data ? (
               <div className="p-4 space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
             ) : data.atRisk.length === 0 ? (
-              <p className="p-8 text-center text-muted-foreground">Nobody is flagged. The cohort looks healthy.</p>
+              <EmptyState icon={ShieldCheck} title="Nobody is flagged" description="The cohort looks healthy for this window." />
             ) : (
               <div className="divide-y divide-border max-h-[420px] overflow-y-auto">
                 {data.atRisk.map((r) => (

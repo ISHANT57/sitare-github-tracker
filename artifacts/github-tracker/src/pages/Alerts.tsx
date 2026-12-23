@@ -6,12 +6,14 @@ import { AlertCircle, TrendingUp, Github, Calendar, RefreshCw, ExternalLink } fr
 import { Link } from "wouter";
 import { formatDistanceToNow, parseISO } from "date-fns";
 
+import { EmptyState, Eyebrow } from "@/components/PageHeader";
 export default function Alerts() {
   const { data: alerts, isLoading } = useGetAlerts();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-8">
       <div className="space-y-1">
+        <Eyebrow>Needs attention</Eyebrow>
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Alerts & Insights</h1>
         <p className="text-muted-foreground">Actionable intelligence on student engagement and performance.</p>
       </div>
@@ -144,10 +146,7 @@ export default function Alerts() {
                 ))}
               </div>
             ) : (
-              <div className="p-12 text-center text-muted-foreground">
-                <TrendingUp className="h-12 w-12 mx-auto mb-4 opacity-20" />
-                <p>Not enough data to determine top performers yet.</p>
-              </div>
+              <EmptyState icon={TrendingUp} title="No top performers yet" description="There isn't enough activity to rank students." />
             )}
           </CardContent>
         </Card>
