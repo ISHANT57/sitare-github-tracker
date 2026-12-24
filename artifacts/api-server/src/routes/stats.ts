@@ -4,7 +4,7 @@ import { db, dailyActivityTable } from "@workspace/db";
 import { GetDailyStatsQueryParams } from "@workspace/api-zod";
 import { todayStr, daysAgoStr } from "../lib/dateUtils";
 import { computeWeekDeltas, type ActivityRow } from "../lib/analytics";
-import { computeCohortAnalytics } from "../lib/cohortAnalytics";
+import { computeCohortAnalytics, hasPrivateActivity } from "../lib/cohortAnalytics";
 import { activitySince, lastActiveDates, listStudents, param, toActivityLite, toStudentDto } from "../lib/queries";
 import { TtlCache } from "../lib/cache";
 
@@ -46,7 +46,7 @@ router.get("/stats/dashboard", async (req, res): Promise<void> => {
     totalCommitsToday: todayRows.reduce((s, a) => s + a.commits, 0),
     totalCommitsWeek: weekRows.reduce((s, a) => s + a.commits, 0),
     avgScoreWeek: Math.round(avgScoreWeek),
-    inactiveCount: students.filter((s) => !activeIds.has(s.id)).length,
+    inactiveCount: students.filter((s) => !activeIds.has(s.id) && !hasPrivateActivity(s)).length,
     topPerformer: topPerformer ? toStudentDto(topPerformer) : null,
     batchCount: new Set(students.map((s) => s.batch)).size,
   });
@@ -93,7 +93,7 @@ router.get("/stats/alerts", async (req, res): Promise<void> => {
   const changeByStudent = new Map(deltas.map((d) => [d.studentId, d.delta]));
 
   res.json({
-    inactiveStudents: students.filter((s) => !activeIds.has(s.id)).map(toStudentDto),
+    inactiveStudents: students.filter((s) => !activeIds.has(s.id) && !hasPrivateActivity(s)).map(toStudentDto),
     topPerformers: [...students]
       .sort((a, b) => b.score - a.score)
       .slice(0, 5)
@@ -243,7 +243,7 @@ router.get("/stats/analytics", async (req, res): Promise<void> => {
     const ids = students.map((s) => s.id);
     const [rows, lastActive] = await Promise.all([activitySince(daysAgoStr(Math.max(days, 84)), ids), lastActiveDates()]);
     return computeCohortAnalytics(
-      students.map((s) => ({ id: s.id, username: s.username, name: s.name, batch: s.batch, avatarUrl: s.avatarUrl })),
+      students.map((s) => ({ id: s.id, username: s.username, name: s.name, batch: s.batch, avatarUrl: s.avatarUrl, privateContributions30d: s.privateContributions30d })),
       toActivityLite(rows),
       lastActive,
       todayStr(),

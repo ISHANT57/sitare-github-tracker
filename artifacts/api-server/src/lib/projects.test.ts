@@ -142,6 +142,15 @@ describe("summarizeCohortProjects", () => {
     expect(s.totals).toMatchObject({ studentsBuilding: 2, studentsQuiet: 1, activeProjects: 3, commits: 24 });
   });
 
+  it("separates quiet students who contribute to private repos from those with nothing visible", () => {
+    const withPrivate = students.map((st) => (st.username === "meera" ? { ...st, privateContributions30d: 9 } : st));
+    const s = summarizeCohortProjects(withPrivate, projects, NOW, 30);
+    expect(s.totals).toMatchObject({ studentsQuiet: 1, studentsPrivateOnly: 1 });
+    expect(s.quiet[0]).toMatchObject({ username: "meera", privateContributions30d: 9 });
+    const none = summarizeCohortProjects(students, projects, NOW, 30);
+    expect(none.totals.studentsPrivateOnly).toBe(0);
+  });
+
   it("finds team projects and counts languages by student", () => {
     const s = summarizeCohortProjects(students, projects, NOW, 30);
     expect(s.teamProjects).toHaveLength(1);

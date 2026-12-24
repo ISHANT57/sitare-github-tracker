@@ -10,6 +10,20 @@ export interface StudentLite {
   name: string;
   batch: string;
   avatarUrl: string | null;
+  /**
+   * Contributions to private repositories in the last 30 days, as a count
+   * (GitHub never exposes which repos or on which days). Absent or 0 means none.
+   */
+  privateContributions30d?: number | null;
+}
+
+/**
+ * True when a student contributed to private repositories in the last 30
+ * days. Their public history can look empty even though they are working, so
+ * they are treated as active rather than dormant or at risk.
+ */
+export function hasPrivateActivity(s: { privateContributions30d?: number | null }): boolean {
+  return (s.privateContributions30d ?? 0) > 0;
 }
 
 export interface ActivityLite {
@@ -113,6 +127,8 @@ export interface CohortAnalytics {
     activeWindow: number;
     dormant: number;
     neverActive: number;
+    /** Students with private-repo contributions in the last 30 days (counted as active, never dormant or at risk). */
+    privateActive: number;
   };
   distribution: { bucket: string; students: number }[];
   concentration: { gini: number; topDecileShare: number; medianCommits: number; meanCommits: number };
@@ -189,6 +205,7 @@ export function computeCohortAnalytics(
     const last = lastActive.get(s.id) ?? null;
     return {
       student: s,
+      privateActive: hasPrivateActivity(s),
       commits: a.commits,
       activeDays: a.activeDays.size,
       consistency: Math.round((a.activeDays.size / windowDays) * 1000) / 1000,
@@ -209,6 +226,8 @@ export function computeCohortAnalytics(
 
   const atRisk: RiskEntry[] = [];
   for (const p of per) {
+    // Contributing to private repos counts as active: public history alone would flag them wrongly.
+    if (p.privateActive) continue;
     const reasons: string[] = [];
     let risk = 0;
     if (p.daysSinceActive === null) {
@@ -260,9 +279,11 @@ export function computeCohortAnalytics(
       total: students.length,
       activeToday,
       active7d: per.filter((p) => p.daysSinceActive !== null && p.daysSinceActive <= 6).length,
-      activeWindow: per.filter((p) => p.activeDays > 0).length,
-      dormant: per.filter((p) => p.daysSinceActive !== null && p.daysSinceActive >= windowDays).length,
-      neverActive: per.filter((p) => p.daysSinceActive === null).length,
+      // The private count covers 30 days, so it only vouches for windows of 30 days or more.
+      activeWindow: per.filter((p) => p.activeDays > 0 || (p.privateActive && windowDays >= 30)).length,
+      dormant: per.filter((p) => !p.privateActive && p.daysSinceActive !== null && p.daysSinceActive >= windowDays).length,
+      neverActive: per.filter((p) => !p.privateActive && p.daysSinceActive === null).length,
+      privateActive: per.filter((p) => p.privateActive).length,
     },
     distribution: DISTRIBUTION_BUCKETS.map((b) => ({
       bucket: b.label,

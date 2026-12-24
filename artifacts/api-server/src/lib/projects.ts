@@ -183,6 +183,8 @@ export interface ProjectStudent {
   name: string;
   batch: string;
   avatarUrl: string | null;
+  /** Contributions to private repositories in the last 30 days (a count only). */
+  privateContributions30d?: number | null;
 }
 
 export interface StoredProject extends ProjectRow {
@@ -319,6 +321,8 @@ export function summarizeCohortProjects(
       students: students.length,
       studentsBuilding: building.length,
       studentsQuiet: quiet.length,
+      /** Quiet on public repos but contributing to private ones: active, just not visible. */
+      studentsPrivateOnly: quiet.filter((s) => (s.privateContributions30d ?? 0) > 0).length,
       activeProjects: repos.size,
       commits: building.reduce((sum, b) => sum + b.commits, 0),
     },

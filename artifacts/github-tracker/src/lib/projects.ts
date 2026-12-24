@@ -6,6 +6,8 @@ export interface ProjectStudent {
   name: string;
   batch: string;
   avatarUrl: string | null;
+  /** Contributions to private repositories in the last 30 days (a count only). */
+  privateContributions30d?: number | null;
 }
 
 export interface Project {
@@ -33,7 +35,7 @@ export interface SharedProject {
 
 export interface CohortProjects {
   days: number;
-  totals: { students: number; studentsBuilding: number; studentsQuiet: number; activeProjects: number; commits: number };
+  totals: { students: number; studentsBuilding: number; studentsQuiet: number; studentsPrivateOnly?: number; activeProjects: number; commits: number };
   languages: { name: string; students: number }[];
   topics: { name: string; students: number }[];
   students: {

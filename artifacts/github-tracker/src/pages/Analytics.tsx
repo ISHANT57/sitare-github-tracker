@@ -18,7 +18,7 @@ import { ProjectsOverview } from "@/components/ProjectsOverview";
 interface StudentLite { id: number; username: string; name: string; batch: string; avatarUrl: string | null }
 interface CohortAnalytics {
   windowDays: number;
-  engagement: { total: number; activeToday: number; active7d: number; activeWindow: number; dormant: number; neverActive: number };
+  engagement: { total: number; activeToday: number; active7d: number; activeWindow: number; dormant: number; neverActive: number; privateActive?: number };
   distribution: { bucket: string; students: number }[];
   concentration: { gini: number; topDecileShare: number; medianCommits: number; meanCommits: number };
   pullRequests: { opened: number; merged: number; mergeRate: number };
@@ -96,7 +96,7 @@ export default function Analytics() {
         ) : (
           <>
             <Kpi icon={Users} label="Active this week" value={`${e!.active7d}/${e!.total}`} hint={`${e!.activeToday} active today · ${e!.neverActive} never active`} />
-            <Kpi icon={Activity} label={`Active in ${days}d`} value={e!.total ? pct(e!.activeWindow / e!.total) : "0%"} hint={`${e!.dormant} dormant for ${days}+ days`} />
+            <Kpi icon={Activity} label={`Active in ${days}d`} value={e!.total ? pct(e!.activeWindow / e!.total) : "0%"} hint={`${e!.dormant} dormant for ${days}+ days${days >= 30 && e!.privateActive ? ` · ${e!.privateActive} via private repos` : ""}`} />
             <Kpi icon={GitPullRequest} label="PR merge rate" value={pct(data.pullRequests.mergeRate)} hint={`${data.pullRequests.merged} merged of ${data.pullRequests.opened} opened`} />
             <Kpi icon={Scale} label="Commit inequality" value={data.concentration.gini.toFixed(2)} hint={`Gini · top 10% make ${pct(data.concentration.topDecileShare)} of commits`} />
           </>

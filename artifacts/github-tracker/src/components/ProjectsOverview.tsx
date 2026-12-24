@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { FolderGit2, GitCommit, Hammer, Moon, Search, Users, X } from "lucide-react";
+import { FolderGit2, GitCommit, Hammer, Lock, Moon, Search, Users, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -71,6 +71,15 @@ export function ProjectsOverview({ days, batch }: { days: number; batch?: string
       return projectHit || studentHit;
     });
   }, [data, query, tech]);
+
+  // Quiet on public repos, but contributing to private ones: active, just not visible.
+  const { privateOnly, nothingVisible } = useMemo(() => {
+    const quiet = data?.quiet ?? [];
+    return {
+      privateOnly: quiet.filter((s) => (s.privateContributions30d ?? 0) > 0),
+      nothingVisible: quiet.filter((s) => (s.privateContributions30d ?? 0) === 0),
+    };
+  }, [data]);
 
   const toggleTech = (name: string) => {
     setTech((t) => (t === name ? null : name));
@@ -240,13 +249,29 @@ export function ProjectsOverview({ days, batch }: { days: number; batch?: string
               </div>
 
               <div className="min-w-0 rounded-2xl border border-border bg-background/50 p-4">
+                {privateOnly.length > 0 && (
+                  <div className="mb-5">
+                    <p className="mb-1 flex items-center gap-2 text-sm font-medium"><Lock className="h-4 w-4 text-emerald-500" /> Active in private repos</p>
+                    <p className="mb-3 text-xs text-muted-foreground">No public work in {span} days, but they contributed to private repositories in the last 30 days, so they count as active.</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {privateOnly.map((s) => (
+                        <Link key={s.id} href={`/students/${s.username}`} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 py-0.5 pl-0.5 pr-2.5 text-xs hover:border-emerald-500/70">
+                          <StudentChip s={s} size="h-5 w-5" /> {s.name}
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-px font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+                            <Lock className="h-2.5 w-2.5" /> Private repo · {s.privateContributions30d}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <p className="mb-1 flex items-center gap-2 text-sm font-medium"><Moon className="h-4 w-4 text-primary" /> Nothing visible in {span} days</p>
-                <p className="mb-3 text-xs text-muted-foreground">No public commits or pushes found. They may be working in private repos or not have started yet.</p>
-                {data.quiet.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Everyone has visible work.</p>
+                <p className="mb-3 text-xs text-muted-foreground">No public commits or pushes found, and no private-repo contributions in the last 30 days. They may not have started yet.</p>
+                {nothingVisible.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{data.quiet.length === 0 ? "Everyone has visible work." : "Everyone has public or private work."}</p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
-                    {data.quiet.map((s) => (
+                    {nothingVisible.map((s) => (
                       <Link key={s.id} href={`/students/${s.username}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card py-0.5 pl-0.5 pr-2.5 text-xs hover:border-primary/50">
                         <StudentChip s={s} size="h-5 w-5" /> {s.name}
                       </Link>

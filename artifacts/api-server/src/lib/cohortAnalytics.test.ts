@@ -4,6 +4,7 @@ import {
   computeStudentSummary,
   daysBetween,
   gini,
+  hasPrivateActivity,
   median,
   shiftDate,
   slope,
@@ -74,7 +75,7 @@ describe("computeCohortAnalytics", () => {
   const a = computeCohortAnalytics(students, rows, lastActive, TODAY, 30, 4);
 
   it("computes engagement buckets", () => {
-    expect(a.engagement).toEqual({ total: 4, activeToday: 1, active7d: 1, activeWindow: 3, dormant: 0, neverActive: 1 });
+    expect(a.engagement).toEqual({ total: 4, activeToday: 1, active7d: 1, activeWindow: 3, dormant: 0, neverActive: 1, privateActive: 0 });
   });
 
   it("builds a commit distribution that covers every student exactly once", () => {
@@ -106,6 +107,39 @@ describe("computeCohortAnalytics", () => {
     expect(flagged).not.toContain("u1");
     const u2 = a.atRisk.find((r) => r.student.username === "u2")!;
     expect(u2.reasons.join(" ")).toMatch(/down 100%/);
+  });
+
+  describe("private-repo contributions", () => {
+    const withPrivate = students.map((st) => (st.id === 4 ? { ...st, privateContributions30d: 12 } : st));
+    const p = computeCohortAnalytics(withPrivate, rows, lastActive, TODAY, 30, 4);
+
+    it("treats a student with no public history but private contributions as active, not never-active or at risk", () => {
+      expect(p.engagement.neverActive).toBe(0);
+      expect(p.engagement.activeWindow).toBe(4);
+      expect(p.engagement.privateActive).toBe(1);
+      expect(p.atRisk.map((r) => r.student.username)).not.toContain("u4");
+    });
+
+    it("still flags public-only students as before", () => {
+      expect(p.atRisk.map((r) => r.student.username)).toEqual(expect.arrayContaining(["u2", "u3"]));
+    });
+
+    it("does not count private work toward windows shorter than the 30 days it covers", () => {
+      const short = computeCohortAnalytics(withPrivate, rows, lastActive, TODAY, 14, 4);
+      expect(short.engagement.activeWindow).toBe(a14().engagement.activeWindow);
+      expect(short.engagement.neverActive).toBe(0);
+    });
+
+    it("ignores zero and missing counts", () => {
+      expect(hasPrivateActivity({ privateContributions30d: 0 })).toBe(false);
+      expect(hasPrivateActivity({ privateContributions30d: null })).toBe(false);
+      expect(hasPrivateActivity({})).toBe(false);
+      expect(hasPrivateActivity({ privateContributions30d: 1 })).toBe(true);
+    });
+
+    function a14() {
+      return computeCohortAnalytics(students, rows, lastActive, TODAY, 14, 4);
+    }
   });
 
   it("summarises batch health per batch", () => {

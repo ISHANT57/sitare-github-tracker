@@ -24,7 +24,7 @@ router.get("/stats/projects", async (req, res): Promise<void> => {
       ? await db.select().from(studentProjectsTable).where(inArray(studentProjectsTable.studentId, ids))
       : [];
     return summarizeCohortProjects(
-      students.map((s) => ({ id: s.id, username: s.username, name: s.name, batch: s.batch, avatarUrl: s.avatarUrl })),
+      students.map((s) => ({ id: s.id, username: s.username, name: s.name, batch: s.batch, avatarUrl: s.avatarUrl, privateContributions30d: s.privateContributions30d })),
       projects,
       new Date(),
       days,
