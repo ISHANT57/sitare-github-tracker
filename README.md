@@ -13,7 +13,6 @@
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 [Live app](https://sitare-github-tracking-system.onrender.com/) ·
-[Screenshots](#screenshots) ·
 [Features](#features) ·
 [Architecture](#architecture) ·
 [Quick start](#quick-start) ·
@@ -26,63 +25,11 @@
 
 </div>
 
-> **About the screenshots.** Every screenshot in this README comes from the real app running on a **synthetic cohort of 60 fictional students**, with no network access. The names, usernames, repositories and AI text are made up. No real student data is shown.
+> **About the screenshot.** It comes from the real app running on a **synthetic cohort of 60 fictional students**, with no network access. The names, usernames, repositories and AI text are made up. No real student data is shown.
 
 ## Overview
 
 The tracker syncs each student's GitHub activity every day, stores a per-day history in PostgreSQL and turns it into leaderboards weighted across commits, pull requests and issues, at-risk alerts that explain themselves, cohort analytics and per-student insights. It was built for Sitare University, where an instructor wants to see who is practising, who is slipping and what the cohort is building, without opening 60 GitHub profiles.
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/landing.png"><img src="docs/screenshots/landing.png" alt="Public landing page" width="100%" /></a>
-      <br/><b>Landing page</b><br/>Public home page with live numbers from the deployment.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/leaderboard.png"><img src="docs/screenshots/leaderboard.png" alt="Leaderboard with podium and rank movement" width="100%" /></a>
-      <br/><b>Leaderboard</b><br/>Daily, weekly, monthly and all-time, by batch, with real rank movement against the previous period.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/profile-overview.png"><img src="docs/screenshots/profile-overview.png" alt="Student profile with metrics, contribution calendar and currently building" width="100%" /></a>
-      <br/><b>Student profile</b><br/>Score, streak, class rank, badges, a yearly contribution calendar and the repository they committed to last.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/profile-insights.png"><img src="docs/screenshots/profile-insights.png" alt="Activity insights, top repositories, skill ratings and AI insights" width="100%" /></a>
-      <br/><b>Insights and AI summary</b><br/>Consistency, longest streak, weekday pattern, cohort percentile, top repositories, skill ratings and optional Gemini insights.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/analytics-building.png"><img src="docs/screenshots/analytics-building.png" alt="Analytics: engagement stats and what students are building" width="100%" /></a>
-      <br/><b>Analytics: what students are building</b><br/>Each student's most active repositories over the last 30 days, the tech the cohort uses, team projects and who has no visible work.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/analytics-insights.png"><img src="docs/screenshots/analytics-insights.png" alt="Analytics: weekly engagement, commit distribution, at-risk students and batch health" width="100%" /></a>
-      <br/><b>Analytics: engagement and risk</b><br/>Weekly engagement, commit distribution, an explainable at-risk list with CSV export, consistency leaders and per-batch health.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/compare.png"><img src="docs/screenshots/compare.png" alt="Head-to-head comparison of two students" width="100%" /></a>
-      <br/><b>Compare</b><br/>Head-to-head comparison of two students: score, repositories, stars, commits and daily trends.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/admin.png"><img src="docs/screenshots/admin.png" alt="Admin page with system status, sync history and audit log" width="100%" /></a>
-      <br/><b>Admin</b><br/>System status, persisted sync history, an append-only audit log and bulk roster import.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" alt="Mobile layout of the dashboard and a student profile" width="100%" /></a>
-      <br/><b>Mobile</b><br/>Responsive layout, installable as a web app, with an Android app in <a href="#android-app"><code>android/</code></a>.
-    </td>
-    <td width="50%"></td>
-  </tr>
-</table>
 
 ## Features
 
