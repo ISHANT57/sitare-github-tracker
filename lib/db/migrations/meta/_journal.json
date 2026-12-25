@@ -29,6 +29,13 @@
       "when": 1798049839439,
       "tag": "0003_latest_work",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798174527115,
+      "tag": "0004_feature_challenges_public_profile",
+      "breakpoints": true
     }
   ]
 }

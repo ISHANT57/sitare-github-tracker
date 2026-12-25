@@ -1,3 +1,5 @@
+import { FairPlayPanel } from "@/components/admin/FairPlayPanel";
+import { DigestPanel } from "@/components/admin/DigestPanel";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow, parseISO } from "date-fns";
@@ -167,6 +169,11 @@ export default function Admin() {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <FairPlayPanel />
+        <DigestPanel />
       </div>
 
       <Card>

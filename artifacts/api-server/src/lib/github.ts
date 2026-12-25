@@ -235,7 +235,8 @@ export function calculateScore(
   issues: number = 0,
   weights: ScoringWeights = DEFAULT_SCORING_WEIGHTS,
 ): number {
-  return commits * weights.commitWeight + stars * weights.starWeight + prs * weights.prWeight + issues * weights.issueWeight;
+  const counted = config.commitDailyCap > 0 ? Math.min(commits, config.commitDailyCap) : commits;
+  return counted * weights.commitWeight + stars * weights.starWeight + prs * weights.prWeight + issues * weights.issueWeight;
 }
 
 async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T | null> {

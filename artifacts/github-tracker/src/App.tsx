@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Landing = lazy(() => import("@/pages/Landing"));
+const Challenges = lazy(() => import("@/pages/Challenges"));
+const Public = lazy(() => import("@/pages/Public"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 const Students = lazy(() => import("@/pages/Students"));
 const StudentProfile = lazy(() => import("@/pages/StudentProfile"));
@@ -62,12 +64,18 @@ function Router() {
           <Landing />
         </Suspense>
       </Route>
+      <Route path="/p/:username">
+        <Suspense fallback={<div className="min-h-screen bg-background" />}>
+          <Public />
+        </Suspense>
+      </Route>
       <Route>
         <Layout>
           <Suspense fallback={<div className="space-y-4"><Skeleton className="h-10 w-64" /><Skeleton className="h-64" /></div>}>
           <Switch>
             <Route path="/dashboard" component={Dashboard} />
             <Route path="/leaderboard" component={Leaderboard} />
+            <Route path="/challenges" component={Challenges} />
             <Route path="/students" component={Students} />
             <Route path="/students/:username" component={StudentProfile} />
             <Route path="/alerts" component={Alerts} />

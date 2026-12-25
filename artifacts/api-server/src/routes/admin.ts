@@ -8,7 +8,7 @@ import { tryStartSync, tickSync, finishSync, getSyncState, recordRunStart, recor
 import { getScoringWeights, setScoringWeights } from "../lib/scoringConfig";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { expensiveLimiter } from "../middlewares/security";
-import { runConcurrent } from "../lib/sync";
+import { dailyScoreSql, runConcurrent } from "../lib/sync";
 import { backfillStudentContributions } from "../lib/contributions";
 import { isAiConfigured } from "../lib/ai";
 import { audit } from "../lib/audit";
@@ -47,7 +47,7 @@ router.post("/admin/recalculate", requireAdmin, async (req, res): Promise<void> 
   const w = await getScoringWeights();
   await db.transaction(async (tx) => {
     await tx.update(dailyActivityTable).set({
-      score: sql`${dailyActivityTable.commits} * ${w.commitWeight}::real + ${dailyActivityTable.pullRequests} * ${w.prWeight}::real + ${dailyActivityTable.issuesOpened} * ${w.issueWeight}::real`,
+      score: dailyScoreSql(w),
     });
     await tx.execute(sql`
       update ${studentsTable} s set

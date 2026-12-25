@@ -5,6 +5,7 @@ import { logger } from "./lib/logger";
 import { config, validateConfig } from "./lib/config";
 import { runMigrations } from "./lib/migrate";
 import { runDailyJob } from "./lib/scheduledJobs";
+import { sendWeeklyDigest } from "./lib/digestJob";
 
 async function main(): Promise<void> {
   const { errors, warnings } = validateConfig();
@@ -48,12 +49,30 @@ async function main(): Promise<void> {
     logger.info({ cron: config.syncCron, timezone: config.timezone }, "Scheduled sync registered");
   }
 
+  let digestTask: ScheduledTask | null = null;
+  if (config.digestWebhookUrl && config.digestCron !== "off") {
+    if (!cron.validate(config.digestCron)) {
+      logger.fatal({ digestCron: config.digestCron }, "DIGEST_CRON is not a valid cron expression");
+      process.exit(1);
+    }
+    digestTask = cron.schedule(
+      config.digestCron,
+      async () => {
+        const result = await sendWeeklyDigest("cron");
+        logger.info({ sent: result.sent, reason: result.reason }, "Weekly digest run finished");
+      },
+      { timezone: config.timezone },
+    );
+    logger.info({ cron: config.digestCron }, "Weekly digest registered");
+  }
+
   let shuttingDown = false;
   const shutdown = (signal: string) => {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info({ signal }, "Shutting down");
     task?.stop();
+    digestTask?.stop();
     server.close(async () => {
       await pool.end().catch(() => {});
       logger.info("Shutdown complete");

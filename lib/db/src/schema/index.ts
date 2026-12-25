@@ -5,3 +5,4 @@ export * from "./goals";
 export * from "./scoringConfig";
 export * from "./operations";
 export * from "./projects";
+export * from "./challenges";

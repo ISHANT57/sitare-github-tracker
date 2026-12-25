@@ -1,5 +1,6 @@
 import { db, studentsTable, dailyActivityTable, studentProjectsTable } from "@workspace/db";
 import { and, eq, ne, or, sql } from "drizzle-orm";
+import { cappedCommitsSql } from "./scoreCapSql";
 import { logger } from "./logger";
 import { config } from "./config";
 import { tryStartSync, tickSync, finishSync, recordRunStart, recordRunEnd, setSyncTotal } from "./syncState";
@@ -78,7 +79,7 @@ export function buildDailyRows(
 
 /** SQL expression re-pricing a daily_activity row with the given weights. */
 export function dailyScoreSql(w: ScoringWeights) {
-  return sql`(${dailyActivityTable.commits} * ${w.commitWeight}::real + ${dailyActivityTable.pullRequests} * ${w.prWeight}::real + ${dailyActivityTable.issuesOpened} * ${w.issueWeight}::real)`;
+  return sql`(${cappedCommitsSql(dailyActivityTable.commits)} * ${w.commitWeight}::real + ${dailyActivityTable.pullRequests} * ${w.prWeight}::real + ${dailyActivityTable.issuesOpened} * ${w.issueWeight}::real)`;
 }
 
 /**
@@ -113,7 +114,7 @@ async function upsertDays(studentId: number, rows: DayRow[], weights: ScoringWei
         pullRequests: g("pull_requests"),
         pullRequestsMerged: g("pull_requests_merged"),
         issuesOpened: g("issues_opened"),
-        score: sql`GREATEST("daily_activity"."commits", excluded."commits") * ${weights.commitWeight}::real
+        score: sql`${cappedCommitsSql(sql`GREATEST("daily_activity"."commits", excluded."commits")`)} * ${weights.commitWeight}::real
           + GREATEST("daily_activity"."pull_requests", excluded."pull_requests") * ${weights.prWeight}::real
           + GREATEST("daily_activity"."issues_opened", excluded."issues_opened") * ${weights.issueWeight}::real`,
         languages: sql`ARRAY(SELECT DISTINCT unnest("daily_activity"."languages" || excluded."languages") ORDER BY 1)`,

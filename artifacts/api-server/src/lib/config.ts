@@ -64,6 +64,18 @@ export const config = {
   syncConcurrency: int("SYNC_CONCURRENCY", 6, 1),
   runMigrations: bool("RUN_MIGRATIONS", true),
 
+  /**
+   * Fair scoring: commits beyond this many per day add nothing to the score
+   * (0 = off, the default). Existing scores change only after "Recalculate
+   * Scores" on the admin page.
+   */
+  commitDailyCap: int("COMMIT_DAILY_CAP", 0, 0),
+
+  /** Weekly class digest posted to a Slack, Discord or generic webhook. */
+  digestWebhookUrl: str("DIGEST_WEBHOOK_URL"),
+  /** node-cron expression for the digest. Off unless a webhook URL is set and this is not "off". */
+  digestCron: str("DIGEST_CRON") ?? "0 9 * * 1",
+
   rateLimit: {
     windowMs: int("RATE_LIMIT_WINDOW_MS", 60_000, 1000),
     /** Requests per window per IP for the whole API. */
@@ -95,6 +107,9 @@ export function validateConfig(): { errors: string[]; warnings: string[] } {
   }
   if (!config.githubToken) {
     warnings.push("GITHUB_TOKEN is unset; GitHub allows only 60 requests/hour and commit counts will be less accurate");
+  }
+  if (config.digestWebhookUrl && !/^https:\/\//.test(config.digestWebhookUrl)) {
+    errors.push("DIGEST_WEBHOOK_URL must be an https:// URL");
   }
   if (config.adminUsernames.size === 0) {
     warnings.push("ADMIN_GITHUB_USERNAMES is empty; nobody can perform admin actions");

@@ -17,6 +17,11 @@ import {
 } from "recharts";
 import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Check, Link2, FileText } from "lucide-react";
+import { RadarCompare } from "@/components/features/RadarCompare";
+import { apiFetch } from "@/lib/api";
+import type { MultiCompare } from "@/lib/features";
 
 import { Eyebrow } from "@/components/PageHeader";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -60,9 +65,54 @@ async function fetchCompare(u1: string, u2: string): Promise<CompareResult> {
   return res.json();
 }
 
+/** ?users=a,b,c,d from the address bar, so a comparison can be shared as a link. */
+function usersFromUrl(): string[] {
+  const raw = new URLSearchParams(window.location.search).get("users") ?? "";
+  return raw.split(",").map((u) => u.trim()).filter(Boolean).slice(0, 4);
+}
+
 export default function Compare() {
-  const [user1, setUser1] = useState("");
-  const [user2, setUser2] = useState("");
+  const initial = useState(usersFromUrl)[0];
+  const [user1, setUser1] = useState(initial[0] ?? "");
+  const [user2, setUser2] = useState(initial[1] ?? "");
+  const [user3, setUser3] = useState(initial[2] ?? "");
+  const [user4, setUser4] = useState(initial[3] ?? "");
+  const [copied, setCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  const selected = [...new Set([user1, user2, user3, user4].filter(Boolean))];
+  const canMulti = selected.length >= 2;
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (selected.length) url.searchParams.set("users", selected.join(","));
+    else url.searchParams.delete("users");
+    window.history.replaceState(null, "", url);
+  }, [selected.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const multi = useQuery<MultiCompare>({
+    queryKey: ["compare-multi", selected.join(",")],
+    queryFn: () => apiFetch(`/compare/multi?users=${encodeURIComponent(selected.join(","))}`),
+    enabled: canMulti,
+    retry: false,
+  });
+
+  async function copyLink() {
+    await navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+
+  async function downloadPdf() {
+    if (!multi.data) return;
+    setPdfBusy(true);
+    try {
+      const { downloadCompareReport } = await import("@/lib/report");
+      await downloadCompareReport(multi.data);
+    } finally {
+      setPdfBusy(false);
+    }
+  }
 
   const canCompare = user1.length > 0 && user2.length > 0 && user1 !== user2;
 
@@ -83,7 +133,7 @@ export default function Compare() {
           Compare Students
         </h1>
         <p className="text-muted-foreground">
-          Select two classmates to compare their GitHub activity side by side.
+          Pick two to four classmates to compare their GitHub activity side by side.
         </p>
       </div>
 
@@ -106,6 +156,46 @@ export default function Compare() {
           exclude={user1}
         />
       </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <StudentPicker
+          label="Student C"
+          color="hsl(var(--chart-3))"
+          value={user3}
+          onChange={setUser3}
+          students={students ?? []}
+          exclude={[user1, user2, user4]}
+          optional
+        />
+        <StudentPicker
+          label="Student D"
+          color="hsl(var(--chart-4))"
+          value={user4}
+          onChange={setUser4}
+          students={students ?? []}
+          exclude={[user1, user2, user3]}
+          optional
+        />
+      </div>
+
+      {canMulti && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={copyLink}>
+            {copied ? <Check className="mr-2 h-4 w-4" /> : <Link2 className="mr-2 h-4 w-4" />}
+            {copied ? "Link copied" : "Copy link"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={downloadPdf} disabled={!multi.data || pdfBusy}>
+            <FileText className="mr-2 h-4 w-4" />
+            {pdfBusy ? "Building…" : "PDF"}
+          </Button>
+        </div>
+      )}
+
+      {multi.error && canMulti && (
+        <Card className="border-destructive/50">
+          <CardContent className="py-6 text-center text-destructive text-sm">{(multi.error as Error).message}</CardContent>
+        </Card>
+      )}
+      {multi.data && canMulti && <RadarCompare data={multi.data} />}
 
       {/* Empty state */}
       {!canCompare && !isLoading && (
@@ -225,15 +315,17 @@ export default function Compare() {
 
 /* ─────────────────── StudentPicker ─────────────────── */
 function StudentPicker({
-  label, color, value, onChange, students, exclude
+  label, color, value, onChange, students, exclude, optional
 }: {
   label: string;
   color: string;
   value: string;
   onChange: (v: string) => void;
   students: { username: string; name: string; avatarUrl?: string | null; batch: string }[];
-  exclude: string;
+  exclude: string | string[];
+  optional?: boolean;
 }) {
+  const excluded = (Array.isArray(exclude) ? exclude : [exclude]).filter(Boolean);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -241,7 +333,7 @@ function StudentPicker({
   const selected = students.find((s) => s.username === value);
 
   const filtered = students
-    .filter((s) => s.username !== exclude)
+    .filter((s) => !excluded.includes(s.username))
     .filter((s) =>
       search.length === 0 ||
       s.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -265,7 +357,7 @@ function StudentPicker({
             <span className="text-xs font-mono font-bold px-2 py-0.5 rounded" style={{ background: color, color: "#fff" }}>
               {label}
             </span>
-            <CardTitle className="text-sm text-muted-foreground font-normal">{label === "A" ? "First student" : "Second student"}</CardTitle>
+            <CardTitle className="text-sm text-muted-foreground font-normal">{{ A: "First student", B: "Second student", C: "Third student", D: "Fourth student" }[label.slice(-1)] ?? label}{optional ? " (optional)" : ""}</CardTitle>
           </div>
         </CardHeader>
         <CardContent className="px-4 pb-4 space-y-2">

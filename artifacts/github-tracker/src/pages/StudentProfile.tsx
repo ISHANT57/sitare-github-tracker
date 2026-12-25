@@ -44,7 +44,13 @@ import { StudentProjects } from "@/components/StudentProjects";
 import { BadgeCollection } from "@/components/BadgeCollection";
 import { SkillRatings } from "@/components/SkillRatings";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
-import { Users, Download } from "lucide-react";
+import { Users, Download, FileText } from "lucide-react";
+import { DigestCard } from "@/components/features/DigestCard";
+import { ProjectHealthCard } from "@/components/features/ProjectHealthCard";
+import { OutsideContributionsCard } from "@/components/features/OutsideContributionsCard";
+import { PortfolioShare } from "@/components/features/PortfolioShare";
+import { apiFetch } from "@/lib/api";
+import { computeBadges } from "@/components/BadgeCollection";
 import { downloadCsv } from "@/lib/csv";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -115,6 +121,29 @@ export default function StudentProfile() {
       }
     }
   });
+
+  const [reportBusy, setReportBusy] = React.useState(false);
+  async function handleReport() {
+    if (!profile) return;
+    setReportBusy(true);
+    try {
+      const [data, { downloadStudentReport }] = await Promise.all([
+        apiFetch<import("@/lib/report").StudentReportData>(`/students/${encodeURIComponent(username)}/report`),
+        import("@/lib/report"),
+      ]);
+      const earned = computeBadges(
+        profile.student,
+        profile.streak,
+        profile.recentActivity?.filter((a: { commits: number }) => a.commits > 0).length ?? 0,
+        profile.languageBreakdown?.length ?? 0,
+      ).filter((b) => b.earned).map((b) => ({ label: b.badge.label, desc: b.badge.desc }));
+      await downloadStudentReport(data, earned);
+    } catch (e) {
+      toast({ title: "Could not build the report", description: (e as Error).message, variant: "destructive" });
+    } finally {
+      setReportBusy(false);
+    }
+  }
 
   function handleExport() {
     if (!profile) return;
@@ -200,6 +229,11 @@ export default function StudentProfile() {
             Export CSV
           </Button>
 
+          <Button variant="outline" onClick={handleReport} disabled={isProfileLoading || !profile || reportBusy}>
+            <FileText className="mr-2 h-4 w-4" />
+            {reportBusy ? "Building…" : "PDF report"}
+          </Button>
+
           {isAdmin && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -270,6 +304,14 @@ export default function StudentProfile() {
 
           {/* Weekly Goal */}
           {username && <WeeklyGoalCard username={username} />}
+
+          {/* This week + nudge */}
+          {username && <DigestCard username={username} />}
+
+          {/* Opt-in public portfolio (shown to the student themself, or to an admin when it is on) */}
+          {username && profile && (
+            <PortfolioShare username={username} isPublic={Boolean((profile.student as { publicProfile?: boolean }).publicProfile)} />
+          )}
 
           {/* Peer Percentile */}
           {percentile && (
@@ -469,6 +511,12 @@ export default function StudentProfile() {
           </Card>
 
           {username && <StudentProjects username={username} />}
+          {username && (
+            <div className="grid gap-6 md:grid-cols-2">
+              <ProjectHealthCard username={username} />
+              <OutsideContributionsCard username={username} />
+            </div>
+          )}
           {username && <StudentInsights username={username} />}
 
           <div className="grid md:grid-cols-2 gap-6">

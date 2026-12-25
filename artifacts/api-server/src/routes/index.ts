@@ -18,6 +18,14 @@ import projectsRouter from "./projects";
 import goalsRouter from "./goals";
 import webhooksRouter from "./webhooks";
 import authRouter from "./auth";
+import radarRouter from "./radar";
+import projectHealthRouter from "./projectHealth";
+import fairPlayRouter from "./fairPlay";
+import outsideRouter from "./outside";
+import challengesRouter from "./challenges";
+import portfolioRouter from "./portfolio";
+import digestRouter from "./digest";
+import reportRouter from "./report";
 
 const router: IRouter = Router();
 
@@ -40,5 +48,13 @@ router.use(reposRouter);
 router.use(projectsRouter);
 router.use(goalsRouter);
 router.use(webhooksRouter);
+router.use(radarRouter);
+router.use(projectHealthRouter);
+router.use(fairPlayRouter);
+router.use(outsideRouter);
+router.use(challengesRouter);
+router.use(portfolioRouter);
+router.use(digestRouter);
+router.use(reportRouter);
 
 export default router;

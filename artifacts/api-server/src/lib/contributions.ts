@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db, dailyActivityTable, type Student } from "@workspace/db";
 import { fetchContributionCalendar, calculateScore, type ScoringWeights } from "./github";
 import { recomputeStudentTotals } from "./sync";
+import { cappedCommitsSql } from "./scoreCapSql";
 
 /**
  * Backfill history from the GitHub contribution calendar (needs GITHUB_TOKEN).
@@ -30,7 +31,7 @@ export async function backfillStudentContributions(student: Student, years: numb
         target: [dailyActivityTable.studentId, dailyActivityTable.date],
         set: {
           commits: sql`GREATEST("daily_activity"."commits", excluded."commits")`,
-          score: sql`GREATEST("daily_activity"."commits", excluded."commits") * ${weights.commitWeight}::real
+          score: sql`${cappedCommitsSql(sql`GREATEST("daily_activity"."commits", excluded."commits")`)} * ${weights.commitWeight}::real
             + "daily_activity"."pull_requests" * ${weights.prWeight}::real
             + "daily_activity"."issues_opened" * ${weights.issueWeight}::real`,
         },

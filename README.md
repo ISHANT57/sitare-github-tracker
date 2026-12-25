@@ -42,7 +42,13 @@ The tracker syncs each student's GitHub activity every day, stores a per-day his
 | **Username changes** | Each student's permanent GitHub account id is stored (and backfilled from saved avatar URLs). When a student renames their GitHub account, the next sync follows the account to its new username and records it in the audit log; a rename onto an already-tracked username is refused rather than merged |
 | **Leaderboard** | Daily / weekly / monthly / all-time, batch filter, **real rank movement** versus the previous period, CSV export |
 | **Student profile** | Repos, languages, yearly heatmap, streaks, badges, skill ratings, weekly goals, and an insights card: consistency, longest streak, best day, weekday pattern, 12-week trend, cohort percentile, PR merge rate |
-| **Batches and Compare** | Batch trends and comparisons; head-to-head student comparison |
+| **Batches and Compare** | Batch trends and comparisons. Compare two to four students on a cohort-percentile radar (output, collaboration, consistency, breadth, impact, momentum) with plain-English verdicts, a shareable link and a PDF |
+| **Project health** | Each student project scored on README, tests, CI, licence, description, topics, live link and recent activity, with a fix hint for every failed check |
+| **Open-source work** | Merged pull requests into repositories the student does not own, and reviews given (needs `GITHUB_TOKEN`) |
+| **Challenges** | Time-boxed batch-vs-batch, team or individual sprints on commits, pull requests, active days or score, ranked by average per member |
+| **Public portfolio** | Opt-in only. A student can turn on a public page at `/p/<username>` and an embeddable README card; admins can switch it off but never on |
+| **Fair play** | Admin-only checks for bulk-push days and bot-like rhythms. Optional `COMMIT_DAILY_CAP` stops one huge day inflating scores |
+| **Reports and digest** | Per-student PDF report; weekly class digest posted to a Slack or Discord webhook; a personal "this week" card with one suggested next step |
 | **Alerts** | Inactive students, most improved / most declined |
 | **Admin** | System status (DB, GitHub quota, last successful sync, enabled integrations), persisted sync history, append-only audit log, bulk roster import |
 | **AI (optional)** | Per-student insights, weekly class report, study-partner suggestions, natural-language questions (Gemini) |
@@ -146,6 +152,8 @@ All variables are documented in [`artifacts/api-server/.env.example`](artifacts/
 | `CRON_SECRET` | No | Bearer secret for `POST /api/run-daily` |
 | `GITHUB_WEBHOOK_SECRET` | No | Enables `POST /api/webhooks/github` |
 | `GEMINI_API_KEY` | No | Enables AI features |
+| `COMMIT_DAILY_CAP` | No | Commits per day that count towards a score (0 = off). Run Recalculate Scores after changing it |
+| `DIGEST_WEBHOOK_URL` / `DIGEST_CRON` | No | Slack or Discord webhook for the weekly digest, and when to post it (default Mondays 09:00) |
 
 The server validates configuration at boot and refuses to start on errors (for example an invalid time zone, or OAuth without a session secret).
 
@@ -158,7 +166,11 @@ All routes are under `/api`. Reads are public; writes need an admin session.
 | Students | `GET /students`, `/students/:username`, `/students/:username/summary`, `/students/:username/activity`, `/students/:username/repos`, `/students/:username/projects`, `/students/:username/contributions`; admin: `POST /students`, `/students/bulk`, `PATCH` and `DELETE /students/:username`, `POST /students/:username/sync` |
 | Rankings | `GET /leaderboard`, `/leaderboard/daily` |
 | Stats | `GET /stats/dashboard`, `/stats/daily`, `/stats/alerts`, `/stats/analytics`, `/stats/projects`, `/stats/languages`, `/stats/language-trends`, `/stats/commit-heatmap`, `/stats/most-improved`, `/stats/most-declined` |
-| Batches and compare | `GET /batches`, `/batches/trends`, `/batches/compare`, `/compare` |
+| Batches and compare | `GET /batches`, `/batches/trends`, `/batches/compare`, `/compare`, `/compare/multi?users=a,b,c,d`, `/students/:username/radar` |
+| Projects and open source | `GET /students/:username/project-health`, `/students/:username/outside-contributions` |
+| Challenges | `GET /challenges`; admin: `POST /challenges`, `DELETE /challenges/:id` |
+| Portfolio | `GET /public/:username`, `/public/:username/card.svg` (404 unless the student opted in); `PUT /students/:username/visibility` (the student themself) |
+| Digest and reports | `GET /students/:username/digest`, `/students/:username/report`; admin: `GET /digest/preview`, `/admin/fair-play`, `/students/:username/fair-play`; `POST /digest/send` |
 | Goals | `GET /students/:username/goal`; `PUT` for the student themself or an admin |
 | AI | `GET /students/:username/insights`, `/insights/weekly-report`, `/students/:username/peer-recommendations`; admin: `POST .../insights/generate`; `POST /ai/query` |
 | Sync | `GET /sync/status`; admin: `POST /sync/all`, `/sync-org`, `/run-cron`; `POST /run-daily` (cron secret); `POST /webhooks/github` (signed) |
@@ -199,6 +211,8 @@ Updates install over the old app only when every build uses the same signing key
 ## Data and privacy
 
 - The tracker reads **public** GitHub data (profile, public repositories and the public events feed). Contributions to private repositories are counted only as a number; repository names are never stored.
+- Public portfolios and README cards are **opt-in per student** and off by default. Only the student can turn one on (an admin can only turn it off), and the page shows nothing beyond name, batch, headline numbers, languages and their own public projects.
+- Fair-play flags are heuristics and are visible to admins only.
 - The student roster is imported by an admin. Reads are public by design, so a deployment shows its roster to anyone with the link: tell your students, and remove a student's record when they ask.
 
 ## Further reading

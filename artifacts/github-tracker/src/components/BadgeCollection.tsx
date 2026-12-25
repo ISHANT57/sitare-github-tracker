@@ -70,6 +70,52 @@ export function computeBadges(student: {
   return ALL_BADGES.map((badge) => ({ badge, earned: earned.has(badge.id) }));
 }
 
+export interface BadgeProgress {
+  badge: BadgeDef;
+  value: number;
+  target: number;
+  pct: number;
+}
+
+/**
+ * How far each locked badge is from being earned, closest first. Badges whose
+ * progress is not a single number (such as "50+ repos and 5+ stars") are left out.
+ */
+export function badgeProgress(
+  student: { totalCommits: number; totalRepos: number; totalStars: number; score: number; totalPrsMerged?: number },
+  streak: number,
+  activeDays: number,
+  languageCount: number = 0,
+): BadgeProgress[] {
+  const targets: Record<string, [number, number]> = {
+    first_commit: [student.totalCommits, 1],
+    repo_5: [student.totalRepos, 5],
+    repo_20: [student.totalRepos, 20],
+    repo_40: [student.totalRepos, 40],
+    star_5: [student.totalStars, 5],
+    star_15: [student.totalStars, 15],
+    score_50: [student.score, 50],
+    score_100: [student.score, 100],
+    score_200: [student.score, 200],
+    streak_3: [streak, 3],
+    streak_7: [streak, 7],
+    streak_30: [streak, 30],
+    active_10: [activeDays, 10],
+    commits_10: [student.totalCommits, 10],
+    commits_50: [student.totalCommits, 50],
+    commits_100: [student.totalCommits, 100],
+    first_pr_merged: [student.totalPrsMerged ?? 0, 1],
+    polyglot: [languageCount, 5],
+  };
+  const earned = new Set(computeBadges(student, streak, activeDays, languageCount).filter((b) => b.earned).map((b) => b.badge.id));
+  return ALL_BADGES.filter((b) => !earned.has(b.id) && targets[b.id])
+    .map((badge) => {
+      const [value, target] = targets[badge.id];
+      return { badge, value: Math.round(value * 10) / 10, target, pct: Math.max(0, Math.min(99, Math.floor((value / target) * 100))) };
+    })
+    .sort((a, b) => b.pct - a.pct);
+}
+
 interface Props {
   student: { totalCommits: number; totalRepos: number; totalStars: number; score: number; totalPrsMerged?: number };
   streak: number;
@@ -82,6 +128,7 @@ export function BadgeCollection({ student, streak, activeDays, languageCount = 0
   const badges = computeBadges(student, streak, activeDays, languageCount);
   const earnedBadges = badges.filter((b) => b.earned);
   const lockedBadges = badges.filter((b) => !b.earned);
+  const nextUp = compact ? [] : badgeProgress(student, streak, activeDays, languageCount).slice(0, 3);
 
   if (earnedBadges.length === 0) {
     return (
@@ -128,6 +175,22 @@ export function BadgeCollection({ student, streak, activeDays, languageCount = 0
           </Tooltip>
         ))}
       </div>
+      {nextUp.length > 0 && (
+        <div className="space-y-2 border-t border-border pt-3" aria-label="Next badges">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Next up</p>
+          {nextUp.map(({ badge, value, target, pct }) => (
+            <div key={badge.id} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span>{badge.emoji} {badge.label}</span>
+                <span className="font-mono text-muted-foreground">{value}/{target}</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

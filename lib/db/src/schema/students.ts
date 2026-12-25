@@ -20,6 +20,8 @@ export const studentsTable = pgTable("students", {
   totalPrsMerged: integer("total_prs_merged").notNull().default(0),
   score: real("score").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
+  // Opt-in: when true the student has a public portfolio page and README card.
+  publicProfile: boolean("public_profile").notNull().default(false),
   lastSyncAt: timestamp("last_sync_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => ({
@@ -36,6 +38,7 @@ export const insertStudentSchema = createInsertSchema(studentsTable).omit({
   totalPrsMerged: true,
   score: true,
   isActive: true,
+  publicProfile: true,
   lastSyncAt: true,
   createdAt: true,
 });
