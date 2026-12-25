@@ -25,7 +25,7 @@
 
 </div>
 
-> **About the screenshot.** It comes from the real app running on a **synthetic cohort of 60 fictional students**, with no network access. The names, usernames, repositories and AI text are made up. No real student data is shown.
+> **About the screenshots.** They come from the real app running on a **synthetic cohort of 60 fictional students**, with no network access. The names, usernames, repositories and AI text are made up. No real student data is shown.
 
 ## Overview
 
@@ -53,6 +53,37 @@ The tracker syncs each student's GitHub activity every day, stores a per-day his
 | **Admin** | System status (DB, GitHub quota, last successful sync, enabled integrations), persisted sync history, append-only audit log, bulk roster import |
 | **AI (optional)** | Per-student insights, weekly class report, study-partner suggestions, natural-language questions (Gemini) |
 | **Syncing** | Built-in cron (timezone aware), external cron endpoint, GitHub push webhook, manual buttons; one global lock so jobs never overlap |
+
+### Compare, challenges and portfolios
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/compare-radar.png" alt="Three students compared on a six-axis radar with verdicts" width="100%" />
+      <br/><b>Compare up to four students</b><br/>
+      Six cohort-percentile axes, a table of the numbers behind them and a plain-English verdict per axis. The link is shareable and the result exports to PDF.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/challenges.png" alt="Two active challenges with standings" width="100%" />
+      <br/><b>Challenges</b><br/>
+      Batch-vs-batch or team sprints, ranked by average per member so a bigger group cannot win by size alone.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/portfolio.png" alt="A student's public portfolio page" width="100%" />
+      <br/><b>Public portfolio (opt-in)</b><br/>
+      Off by default. Only the student can turn it on, and it shows nothing beyond name, headline numbers, languages and their own public projects.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/readme-card.svg" alt="The embeddable README card" width="100%" />
+      <br/><b>README card</b><br/>
+      An SVG students can embed in their GitHub profile README:
+      <br/><br/>
+      <code>[![Sitare Tracker](&lt;app-url&gt;/api/public/&lt;username&gt;/card.svg)](&lt;app-url&gt;/p/&lt;username&gt;)</code>
+    </td>
+  </tr>
+</table>
 
 ## Architecture
 
