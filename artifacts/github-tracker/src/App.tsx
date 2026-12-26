@@ -20,13 +20,14 @@ const Batches = lazy(() => import("@/pages/Batches"));
 const Analytics = lazy(() => import("@/pages/Analytics"));
 const Admin = lazy(() => import("@/pages/Admin"));
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { LiveData } from "@/components/LiveData";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       // One retry smooths over a cold-starting server; 4xx are not retried.
       retry: (count, err) => count < 1 && !(err instanceof Error && "status" in err && Number((err as { status: number }).status) < 500),
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,
       staleTime: 30_000,
     },
   },
@@ -98,6 +99,7 @@ function App() {
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <ThemeSync />
+          <LiveData />
           <ErrorBoundary>
             <Router />
           </ErrorBoundary>

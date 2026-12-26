@@ -40,3 +40,10 @@ describe("buildDailyRows", () => {
     expect(rows[1]).toMatchObject({ date: "2026-03-02", languages: ["C++"] });
   });
 });
+
+describe("private work", () => {
+  it("raises a day to what the profile graph shows, and never lowers it", () => {
+    const rows = buildDailyRows([], [], new Map([["2026-12-25", 9]]), "2026-12-26", new Map([["2026-12-25", 4], ["2026-12-26", 12]]));
+    expect(rows.map((r) => [r.date, r.commits])).toEqual([["2026-12-25", 9], ["2026-12-26", 12]]);
+  });
+});

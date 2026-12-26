@@ -32,7 +32,7 @@ export function SyncProgressBar() {
     queryFn: () => fetch(`${BASE}/api/sync/status`).then((r) => r.json()),
     refetchInterval: (query) => {
       const d = query.state.data;
-      return d?.running ? 800 : false;
+      return d?.running ? 2_000 : 30_000;
     },
     staleTime: 0,
   });

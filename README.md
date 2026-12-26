@@ -178,6 +178,7 @@ All variables are documented in [`artifacts/api-server/.env.example`](artifacts/
 | `ADMIN_GITHUB_USERNAMES` | For admin actions | Comma-separated allow-list |
 | `PUBLIC_APP_URL` | Production | Public URL, used for OAuth redirects |
 | `APP_TIMEZONE` | No | IANA zone for "today" and the cron schedule (default UTC) |
+| `SYNC_STALE_MINUTES` | No | A visit starts a sync when the last one is older than this (default 30, `0` = off) |
 | `SYNC_CRON` | No | Cron expression, or `off` (default `0 2 * * *`) |
 | `GITHUB_ORG` | No | Organization imported by the daily job |
 | `CRON_SECRET` | No | Bearer secret for `POST /api/run-daily` |

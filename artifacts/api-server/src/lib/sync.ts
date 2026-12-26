@@ -37,7 +37,9 @@ export interface DayRow {
 /**
  * Turn raw GitHub data into one row per day. Pure (no I/O) so it is unit tested.
  *  - commits: the larger of the events-feed count and the GraphQL commit
- *    count, because the public events feed no longer lists every commit.
+ *    count, because the public events feed no longer lists every commit;
+ *    never less than the profile graph shows that day, which is where
+ *    private work appears (the same floor the admin backfill uses).
  *  - languages: languages of the student's own repos they pushed to that
  *    day (not their whole profile), so language trends reflect real work.
  */
@@ -46,12 +48,13 @@ export function buildDailyRows(
   repos: GitHubRepo[],
   graphqlCommits: Map<string, number>,
   today: string,
+  calendar: Map<string, number> = new Map(),
 ): DayRow[] {
   const repoLanguage = new Map<string, string>();
   for (const r of repos) if (r.language) repoLanguage.set(r.name.toLowerCase(), r.language);
 
   const byDate = groupEventsByDate(events);
-  for (const day of graphqlCommits.keys()) if (!byDate.has(day)) byDate.set(day, []);
+  for (const day of [...graphqlCommits.keys(), ...calendar.keys()]) if (!byDate.has(day)) byDate.set(day, []);
   if (!byDate.has(today)) byDate.set(today, []);
 
   const rows: DayRow[] = [];
@@ -66,7 +69,7 @@ export function buildDailyRows(
     }
     rows.push({
       date,
-      commits: Math.max(stats.commits, graphqlCommits.get(date) ?? 0),
+      commits: Math.max(stats.commits, graphqlCommits.get(date) ?? 0, calendar.get(date) ?? 0),
       reposCreated: stats.reposCreated,
       pullRequests: stats.pullRequests,
       pullRequestsMerged: stats.pullRequestsMerged,
@@ -222,7 +225,7 @@ export async function syncStudent(requestedUsername: string): Promise<SyncResult
     const graphqlCommits = contributions.byDay;
 
     const weights = await getScoringWeights();
-    const rows = buildDailyRows(events, repos, graphqlCommits, todayStr());
+    const rows = buildDailyRows(events, repos, graphqlCommits, todayStr(), contributions.calendar);
     const daysBackfilled = await upsertDays(student.id, rows, weights);
 
     const ownRepos = repos.filter((r) => !r.fork);

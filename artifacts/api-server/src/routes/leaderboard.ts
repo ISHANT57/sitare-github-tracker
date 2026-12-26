@@ -4,6 +4,7 @@ import { db, dailyActivityTable } from "@workspace/db";
 import { inArray, sql } from "drizzle-orm";
 import { daysAgoStr, todayStr } from "../lib/dateUtils";
 import { activitySince, listStudents, toStudentDto } from "../lib/queries";
+import { refreshIfStale } from "../lib/freshness";
 import { shiftDate } from "../lib/cohortAnalytics";
 
 const router: IRouter = Router();
@@ -47,6 +48,7 @@ function rankMap(ids: { id: number; username: string }[], totals: Map<number, To
  * window; 0 for all-time.
  */
 router.get("/leaderboard", async (req, res): Promise<void> => {
+  void refreshIfStale();
   const parsed = GetLeaderboardQueryParams.safeParse(req.query);
   const period = (parsed.success ? (parsed.data.period ?? "weekly") : "weekly") as Period;
   const batch = parsed.success ? parsed.data.batch : undefined;

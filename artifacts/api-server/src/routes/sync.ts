@@ -5,6 +5,7 @@ import { logger } from "../lib/logger";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { expensiveLimiter } from "../middlewares/security";
 import { audit } from "../lib/audit";
+import { refreshIfStale } from "../lib/freshness";
 
 const router: IRouter = Router();
 
@@ -21,6 +22,7 @@ router.post("/sync/all", requireAdmin, expensiveLimiter, async (req, res): Promi
 });
 
 router.get("/sync/status", (_req, res): void => {
+  void refreshIfStale();
   res.json(getSyncState());
 });
 

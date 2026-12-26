@@ -1,5 +1,6 @@
 import { logger } from "./logger";
 import { config } from "./config";
+import { toDateStr } from "./dateUtils";
 
 const GITHUB_API_BASE = "https://api.github.com";
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -304,8 +305,14 @@ export interface ContributedRepo {
 }
 
 export interface ContributionSummary {
-  /** Exact commit counts per UTC day. */
+  /** Exact public commit counts per day of the profile graph. */
   byDay: Map<string, number>;
+  /**
+   * Everything the profile graph counts per day, private work included (for
+   * students who show it). The only source of private activity, so without
+   * it private days stay empty until an admin runs the backfill.
+   */
+  calendar: Map<string, number>;
   /** Every repository committed to in the window, with its details. */
   repos: ContributedRepo[];
   /**
@@ -342,13 +349,14 @@ export async function fetchLatestCommit(repoFullName: string, username: string, 
  * and private repos when the user has opted in to showing them.
  */
 export async function fetchContributionSummary(username: string, from: Date, to: Date): Promise<ContributionSummary> {
-  const summary: ContributionSummary = { byDay: new Map(), repos: [], privateContributions: 0 };
+  const summary: ContributionSummary = { byDay: new Map(), calendar: new Map(), repos: [], privateContributions: 0 };
   if (!config.githubToken || !isValidGitHubLogin(username)) return summary;
   const query = `
     query($login: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $login) {
         contributionsCollection(from: $from, to: $to) {
           restrictedContributionsCount
+          contributionCalendar { weeks { contributionDays { date contributionCount } } }
           commitContributionsByRepository(maxRepositories: 100) {
             repository {
               nameWithOwner name description url homepageUrl stargazerCount isFork isPrivate pushedAt
@@ -371,11 +379,14 @@ export async function fetchContributionSummary(username: string, from: Date, to:
     contributions: { totalCount: number; nodes: { occurredAt: string; commitCount: number }[] };
   };
   try {
-    const data = await graphql<{ user?: { contributionsCollection?: { restrictedContributionsCount?: number; commitContributionsByRepository: Node[] } } }>(
+    const data = await graphql<{ user?: { contributionsCollection?: { restrictedContributionsCount?: number; contributionCalendar?: { weeks: { contributionDays: { date: string; contributionCount: number }[] }[] }; commitContributionsByRepository: Node[] } } }>(
       query,
       { login: username, from: from.toISOString(), to: to.toISOString() },
     );
     summary.privateContributions = data?.user?.contributionsCollection?.restrictedContributionsCount ?? 0;
+    for (const week of data?.user?.contributionsCollection?.contributionCalendar?.weeks ?? []) {
+      for (const day of week.contributionDays) if (day.contributionCount > 0) summary.calendar.set(day.date, day.contributionCount);
+    }
     for (const entry of data?.user?.contributionsCollection?.commitContributionsByRepository ?? []) {
       let commits = 0;
       for (const node of entry.contributions.nodes) {
@@ -477,12 +488,25 @@ export async function fetchOrgMembers(org: string): Promise<OrgMember[]> {
   return members;
 }
 
-/** Group events by the calendar day (YYYY-MM-DD, as GitHub reports it in UTC). */
+/**
+ * Before this day events were stored under their UTC date. Older days keep
+ * that, because stored counts only ever grow: moving an event that was
+ * already counted would count it on both days.
+ */
+export const LOCAL_DAYS_FROM = "2026-12-27";
+
+/** The day an event belongs to: the student's own calendar day (APP_TIMEZONE), so work after midnight isn't filed under yesterday. */
+export function eventDay(createdAt: string): string {
+  const local = toDateStr(new Date(createdAt));
+  return local >= LOCAL_DAYS_FROM ? local : createdAt.slice(0, 10);
+}
+
+/** Group events by calendar day (YYYY-MM-DD). */
 export function groupEventsByDate(events: GitHubEvent[]): Map<string, GitHubEvent[]> {
   const map = new Map<string, GitHubEvent[]>();
   for (const event of events) {
-    const dateStr = event.created_at?.split("T")[0];
-    if (!dateStr) continue;
+    if (!event.created_at) continue;
+    const dateStr = eventDay(event.created_at);
     const bucket = map.get(dateStr) ?? [];
     bucket.push(event);
     map.set(dateStr, bucket);

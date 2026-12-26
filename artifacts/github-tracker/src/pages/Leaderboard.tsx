@@ -11,6 +11,7 @@ import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { downloadCsv } from "@/lib/csv";
 
+import { UpdatedAgo } from "@/components/LiveData";
 import { EmptyState, Eyebrow } from "@/components/PageHeader";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -33,18 +34,20 @@ export default function Leaderboard() {
   const leaderboardParams = { period, batch: batch === "all" ? undefined : batch };
   const { data: periodLeaderboard, isLoading: isPeriodLoading } = useGetLeaderboard(
     leaderboardParams,
-    { query: { enabled: mode === "period", queryKey: getGetLeaderboardQueryKey(leaderboardParams) } }
+    // Single students also change between full syncs, when GitHub reports a push.
+    { query: { enabled: mode === "period", queryKey: getGetLeaderboardQueryKey(leaderboardParams), refetchInterval: 60_000 } }
   );
 
   const { data: dayLeaderboard, isLoading: isDayLoading } = useQuery<any[]>({
     queryKey: ["leaderboard-daily", selectedDate],
     queryFn: () =>
-      fetch(`${BASE}/api/leaderboard/daily?date=${selectedDate}&limit=142`).then((r) => r.json()),
+      fetch(`${BASE}/api/leaderboard/daily?date=${selectedDate}&limit=500`).then((r) => r.json()),
     enabled: mode === "date",
-    staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 
   const leaderboard = mode === "date" ? dayLeaderboard : periodLeaderboard;
+  const newest = leaderboard?.reduce<string | null>((max, e) => (e.student.lastSyncAt && (!max || e.student.lastSyncAt > max) ? e.student.lastSyncAt : max), null);
   const isLoading = mode === "date" ? isDayLoading : isPeriodLoading;
 
   function handleExport() {
@@ -81,6 +84,7 @@ export default function Leaderboard() {
               ? `Rankings for ${selectedDate} — sorted by commits that day.`
               : "Rankings based on commits, PRs, issues, and stars."}
           </p>
+          <p className="text-sm text-muted-foreground" aria-live="polite"><UpdatedAgo lastSyncAt={newest} /></p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

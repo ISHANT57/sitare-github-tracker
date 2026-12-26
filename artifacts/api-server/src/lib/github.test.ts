@@ -103,3 +103,12 @@ describe("calculateScore", () => {
     expect(implicit).toBe(explicit);
   });
 });
+
+describe("eventDay", () => {
+  it("uses the local day from the changeover on, and the stored UTC day before it", async () => {
+    const { eventDay } = await import("./github");
+    const { APP_TIMEZONE, toDateStr } = await import("./dateUtils");
+    expect(eventDay("2026-12-20T20:00:00Z")).toBe("2026-12-20");
+    expect(eventDay("2027-01-05T20:00:00Z")).toBe(toDateStr(new Date("2027-01-05T20:00:00Z"), APP_TIMEZONE));
+  });
+});

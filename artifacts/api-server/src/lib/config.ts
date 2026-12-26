@@ -61,6 +61,8 @@ export const config = {
   timezone: str("APP_TIMEZONE") ?? "UTC",
   /** node-cron expression for the scheduled sync. Set SYNC_CRON=off to disable. */
   syncCron: str("SYNC_CRON") ?? "0 2 * * *",
+  /** A visit starts a full sync when the last one began longer ago than this. 0 turns it off. */
+  syncStaleMinutes: int("SYNC_STALE_MINUTES", 30, 0),
   syncConcurrency: int("SYNC_CONCURRENCY", 6, 1),
   runMigrations: bool("RUN_MIGRATIONS", true),
 
