@@ -99,8 +99,6 @@ const classmates: { username: string; name: string }[] = [
   { username: "pushpraj-2", name: "Pushpraj" },
   { username: "rahu-oss", name: "Rahu" },
   { username: "Rahulj02195", name: "Rahul Kumar Verma" },
-  { username: "Rajeev-Cryptographer", name: "Rajeev" },
-  { username: "rajiv-kumar-1478", name: "Rajiv Kumar" },
   { username: "Rakshita-0206", name: "Rakshita K Biradar" },
   { username: "Ramrajnagar", name: "Ramraj Nagar" },
   { username: "Rani553", name: "Rani" },
