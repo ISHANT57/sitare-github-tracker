@@ -46,6 +46,7 @@ The tracker syncs each student's GitHub activity every day, stores a per-day his
 | **Project health** | Each student project scored on README, tests, CI, licence, description, topics, live link and recent activity, with a fix hint for every failed check |
 | **Open-source work** | Merged pull requests into repositories the student does not own, and reviews given (needs `GITHUB_TOKEN`) |
 | **Challenges** | Time-boxed batch-vs-batch, team or individual sprints on commits, pull requests, active days or score, ranked by average per member |
+| **Open source** | Merged pull requests to other people's projects across the cohort: a leaderboard, which students contribute to which repositories, recent PRs and GSSoC/SWoC/Hacktoberfest tags, filterable by period and repo stars |
 | **Public portfolio** | Opt-in only. A student can turn on a public page at `/p/<username>` and an embeddable README card; admins can switch it off but never on |
 | **Fair play** | Admin-only checks for bulk-push days and bot-like rhythms. Optional `COMMIT_DAILY_CAP` stops one huge day inflating scores |
 | **Reports and digest** | Per-student PDF report; weekly class digest posted to a Slack or Discord webhook; a personal "this week" card with one suggested next step |
@@ -181,7 +182,9 @@ All variables are documented in [`artifacts/api-server/.env.example`](artifacts/
 | `SYNC_STALE_MINUTES` | No | A visit starts a sync when the last one is older than this (default 30, `0` = off) |
 | `SYNC_CRON` | No | Cron expression, or `off` (default `0 2 * * *`) |
 | `GITHUB_ORG` | No | Organization imported by the daily job |
-| `CRON_SECRET` | No | Bearer secret for `POST /api/run-daily` |
+| `CRON_SECRET` | No | Bearer secret for `POST /api/run-daily` and `POST /api/open-source/sync` |
+| `OPEN_SOURCE_EXCLUDE_OWNERS` | No | Extra GitHub owners whose repos don't count as open source; `*` wildcards allowed (default `Sitare-University-Course-Projects,cps*-sem*`) |
+| `OPEN_SOURCE_PRACTICE_REPOS` | No | Tutorial repos counted only when "classmates' and tutorial repos" is switched on (default `firstcontributions/first-contributions`) |
 | `GITHUB_WEBHOOK_SECRET` | No | Enables `POST /api/webhooks/github` |
 | `GEMINI_API_KEY` | No | Enables AI features |
 | `COMMIT_DAILY_CAP` | No | Commits per day that count towards a score (0 = off). Run Recalculate Scores after changing it |
@@ -201,6 +204,7 @@ All routes are under `/api`. Reads are public; writes need an admin session.
 | Batches and compare | `GET /batches`, `/batches/trends`, `/batches/compare`, `/compare`, `/compare/multi?users=a,b,c,d`, `/students/:username/radar` |
 | Projects and open source | `GET /students/:username/project-health`, `/students/:username/outside-contributions` |
 | Challenges | `GET /challenges`; admin: `POST /challenges`, `DELETE /challenges/:id` |
+| Open source | `GET /open-source?window=all\|365d\|90d&minStars=10&classmates=0`, `GET /students/:username/open-source`; admin or `CRON_SECRET`: `POST /open-source/sync` |
 | Portfolio | `GET /public/:username`, `/public/:username/card.svg` (404 unless the student opted in); `PUT /students/:username/visibility` (the student themself) |
 | Digest and reports | `GET /students/:username/digest`, `/students/:username/report`; admin: `GET /digest/preview`, `/admin/fair-play`, `/students/:username/fair-play`; `POST /digest/send` |
 | Goals | `GET /students/:username/goal`; `PUT` for the student themself or an admin |

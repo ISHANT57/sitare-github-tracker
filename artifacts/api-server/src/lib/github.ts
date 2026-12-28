@@ -240,7 +240,7 @@ export function calculateScore(
   return counted * weights.commitWeight + stars * weights.starWeight + prs * weights.prWeight + issues * weights.issueWeight;
 }
 
-async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T | null> {
+export async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T | null> {
   if (!config.githubToken) return null;
   const json = await githubRequest<{ data?: T; errors?: unknown[] }>(`${GITHUB_API_BASE}/graphql`, {
     method: "POST",

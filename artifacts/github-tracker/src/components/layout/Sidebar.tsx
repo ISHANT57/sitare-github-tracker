@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Trophy, Users, Bell, GitBranch, GitCompare, LayoutGrid, BarChart3, Settings, ArrowUpRight, Swords } from "lucide-react";
+import { LayoutDashboard, Trophy, Users, Bell, GitBranch, GitCompare, LayoutGrid, BarChart3, Settings, ArrowUpRight, Swords, GitPullRequest } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { AuthWidget } from "./AuthWidget";
@@ -12,6 +12,7 @@ const sections = [
       { name: "Analytics", href: "/analytics", icon: BarChart3 },
       { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
       { name: "Challenges", href: "/challenges", icon: Swords },
+      { name: "Open Source", href: "/open-source", icon: GitPullRequest },
     ],
   },
   {

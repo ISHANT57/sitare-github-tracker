@@ -53,6 +53,15 @@ export const config = {
 
   githubToken: str("GITHUB_TOKEN"),
   githubOrg: str("GITHUB_ORG") ?? "Sitare-University",
+  // Other organisations owned by the cohort or its courses; PRs there are not
+  // open source. `*` is a wildcard: "cps*-sem*" covers every semester's org.
+  openSourceExcludeOwners: str("OPEN_SOURCE_EXCLUDE_OWNERS") !== undefined
+    ? list("OPEN_SOURCE_EXCLUDE_OWNERS")
+    : ["Sitare-University-Course-Projects", "cps*-sem*"],
+  // Tutorial repos where a first PR just adds your name; counted only on request.
+  openSourcePracticeRepos: str("OPEN_SOURCE_PRACTICE_REPOS") !== undefined
+    ? list("OPEN_SOURCE_PRACTICE_REPOS")
+    : ["firstcontributions/first-contributions"],
   webhookSecret: str("GITHUB_WEBHOOK_SECRET"),
   cronSecret: str("CRON_SECRET"),
   geminiApiKey: str("GEMINI_API_KEY"),

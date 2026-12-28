@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Landing = lazy(() => import("@/pages/Landing"));
 const Challenges = lazy(() => import("@/pages/Challenges"));
+const OpenSource = lazy(() => import("@/pages/OpenSource"));
 const Public = lazy(() => import("@/pages/Public"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 const Students = lazy(() => import("@/pages/Students"));
@@ -77,6 +78,7 @@ function Router() {
             <Route path="/dashboard" component={Dashboard} />
             <Route path="/leaderboard" component={Leaderboard} />
             <Route path="/challenges" component={Challenges} />
+            <Route path="/open-source" component={OpenSource} />
             <Route path="/students" component={Students} />
             <Route path="/students/:username" component={StudentProfile} />
             <Route path="/alerts" component={Alerts} />

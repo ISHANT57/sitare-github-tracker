@@ -138,3 +138,46 @@ export function appUrl(path: string): string {
 export function batchLabel(batch: string): string {
   return /^batch\b/i.test(batch.trim()) ? batch.trim() : `Batch ${batch.trim()}`;
 }
+
+// ---- Open source (GET /open-source) ----
+export type OpenSourceWindow = "all" | "365d" | "90d";
+
+export interface OpenSourceStudent {
+  username: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+export interface OpenSourceLeaderboardEntry {
+  rank: number;
+  student: OpenSourceStudent & { id: number; batch: string };
+  mergedPrs: number;
+  repos: number;
+  linesChanged: number;
+  topRepos: { repo: string; stars: number; prs: number }[];
+  programs: string[];
+  lastMergedAt: string;
+}
+
+export interface OpenSourceRepo {
+  repo: string;
+  url: string;
+  stars: number;
+  language: string | null;
+  description: string | null;
+  mergedPrs: number;
+  lastMergedAt: string;
+  contributors: (OpenSourceStudent & { prs: number })[];
+}
+
+export interface OpenSourceOverview {
+  summary: { mergedPrs: number; contributors: number; repos: number; activeStudents: number; programs: number };
+  leaderboard: OpenSourceLeaderboardEntry[];
+  repos: OpenSourceRepo[];
+  programs: { name: string; mergedPrs: number; students: number }[];
+  recent: { title: string; url: string; repo: string; stars: number; mergedAt: string; programs: string[]; student: OpenSourceStudent }[];
+  filters: { window: OpenSourceWindow; minStars: number; includeClassmates: boolean };
+  lastSyncedAt: string | null;
+  syncing: boolean;
+  available: boolean;
+}
