@@ -25,7 +25,7 @@ const WINDOWS: { value: OpenSourceWindow; label: string }[] = [
   { value: "365d", label: "Last 12 months" },
   { value: "90d", label: "Last 90 days" },
 ];
-const STAR_LEVELS = [0, 10, 100, 1000];
+const STAR_LEVELS = [0, 5, 10, 100, 1000];
 
 const PROGRAM_STYLE: Record<string, string> = {
   GSSoC: "border-orange-300 bg-orange-50 text-orange-800",
