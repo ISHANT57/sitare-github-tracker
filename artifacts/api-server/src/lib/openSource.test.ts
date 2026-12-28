@@ -4,7 +4,7 @@ import type { OpenSourcePr } from "@workspace/db";
 // The helpers under test are pure, but openSource.ts imports the DB module at load time.
 vi.mock("@workspace/db", () => ({ db: {}, studentsTable: {}, openSourcePrsTable: {}, dailyActivityTable: {}, studentProjectsTable: {} }));
 
-const { buildOverview, detectPrograms, filterPrs, nameMatcher, parseFilters, toRows } = await import("./openSource");
+const { buildOverview, detectPrograms, filterPrs, nameMatcher, outsideFromRows, parseFilters, toRows } = await import("./openSource");
 type FetchedPr = import("./openSource").FetchedPr;
 type StudentLite = import("./openSource").StudentLite;
 
@@ -131,5 +131,17 @@ describe("parseFilters", () => {
   it("defaults bad input safely", () => {
     expect(parseFilters({ window: "x", minStars: "-4", classmates: "nope" })).toEqual({ window: "all", minStars: 0, includeClassmates: false });
     expect(parseFilters({ window: "90d", minStars: "10", classmates: "1" })).toEqual({ window: "90d", minStars: 10, includeClassmates: true });
+  });
+});
+
+describe("outsideFromRows", () => {
+  it("counts only external PRs, newest first", () => {
+    const o = outsideFromRows([
+      row(1, "a/x", "2026-10-01"),
+      row(1, "b/y", "2026-12-01"),
+      row(1, "ravi/app", "2026-12-20", { kind: "classmate" }),
+    ]);
+    expect(o).toMatchObject({ available: true, mergedExternal: 2, repos: ["b/y", "a/x"] });
+    expect(o.recent[0].repo).toBe("b/y");
   });
 });

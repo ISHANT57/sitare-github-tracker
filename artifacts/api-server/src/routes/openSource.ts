@@ -35,14 +35,21 @@ router.get("/students/:username/open-source", async (req, res): Promise<void> =>
   const student = await findStudent(param(req.params.username));
   if (!student) { res.status(404).json({ error: "Student not found" }); return; }
   const filters = parseFilters(req.query as Record<string, unknown>);
-  const prs = filterPrs(await loadPrs([student.id]), filters)
+  const [rows, lastSyncedAt] = await Promise.all([loadPrs([student.id]), lastOpenSourceSync()]);
+  const prs = filterPrs(rows, filters)
     .sort((a, b) => +new Date(b.mergedAt) - +new Date(a.mergedAt))
     .map((p) => ({
       title: p.title, url: p.prUrl, repo: p.repo, stars: p.repoStars, language: p.repoLanguage,
       mergedAt: new Date(p.mergedAt).toISOString(), additions: p.additions, deletions: p.deletions,
       programs: p.programs, kind: p.kind,
     }));
-  res.json({ mergedPrs: prs.length, repos: new Set(prs.map((p) => p.repo)).size, prs });
+  res.json({
+    mergedPrs: prs.length,
+    repos: new Set(prs.map((p) => p.repo)).size,
+    prs,
+    // null until the first open-source sync has run (so "none yet" isn't mistaken for "no PRs").
+    lastSyncedAt: lastSyncedAt?.toISOString() ?? null,
+  });
 });
 
 /** POST /open-source/sync (admin, or a scheduler with CRON_SECRET): refresh everyone now, in the background. */

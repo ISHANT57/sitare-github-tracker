@@ -181,3 +181,22 @@ export interface OpenSourceOverview {
   syncing: boolean;
   available: boolean;
 }
+
+// ---- One student's open-source PRs (GET /students/:username/open-source) ----
+export interface StudentOpenSource {
+  mergedPrs: number;
+  repos: number;
+  lastSyncedAt: string | null;
+  prs: {
+    title: string;
+    url: string;
+    repo: string;
+    stars: number;
+    language: string | null;
+    mergedAt: string;
+    additions: number;
+    deletions: number;
+    programs: string[];
+    kind: "external" | "classmate" | "practice";
+  }[];
+}

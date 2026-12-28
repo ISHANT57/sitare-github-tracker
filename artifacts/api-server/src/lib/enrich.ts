@@ -11,6 +11,7 @@ import { activitySince, listStudents, toActivityLite } from "./queries";
 import { buildRadarRaw, computeRadar, type RadarProfile } from "./devRadar";
 import { collectRepoSignals, scoreProjectHealth, type ProjectHealth } from "./projectHealth";
 import { fetchOutsideContributions, type OutsideContributions } from "./outside";
+import { storedOutside } from "./openSource";
 import { runConcurrent } from "./sync";
 import { logger } from "./logger";
 import { config } from "./config";
@@ -80,6 +81,13 @@ export async function loadProjectHealth(student: Pick<Student, "id">): Promise<P
 
 const outsideCache = new TtlCache<OutsideContributions>(6 * 60 * 60 * 1000, 500);
 
-export function loadOutside(username: string): Promise<OutsideContributions> {
+/**
+ * Outside contributions for a profile or report. Uses the stored open-source
+ * data (refreshed daily) once it exists; before the first open-source sync it
+ * falls back to a live, cached GitHub search.
+ */
+export async function loadOutside(username: string): Promise<OutsideContributions> {
+  const stored = await storedOutside(username);
+  if (stored) return stored;
   return outsideCache.getOrLoad(username.toLowerCase(), () => fetchOutsideContributions(username));
 }

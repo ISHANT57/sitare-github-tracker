@@ -1,19 +1,35 @@
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, GitMerge } from "lucide-react";
+import { Link } from "wouter";
+import { formatDistanceToNowStrict } from "date-fns";
+import { ArrowRight, ExternalLink, GitMerge, Star } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
-import type { OutsideContributions } from "@/lib/features";
+import type { StudentOpenSource } from "@/lib/features";
 
-/** Merged pull requests into other people's repositories and reviews given: open-source signals commits can't show. */
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k` : String(n));
+
+/**
+ * Merged pull requests into other people's projects, from the stored
+ * open-source data (refreshed with the daily sync), so the card never depends
+ * on GitHub's search API answering during a page view.
+ */
 export function OutsideContributionsCard({ username }: { username: string }) {
-  const { data, isLoading } = useQuery<OutsideContributions>({
-    queryKey: ["outside", username],
-    queryFn: () => apiFetch(`/students/${encodeURIComponent(username)}/outside-contributions`),
+  const { data, isLoading, error } = useQuery<StudentOpenSource>({
+    queryKey: ["student-open-source", username],
+    // classmates=1 returns everything; the card separates the kinds itself.
+    queryFn: () => apiFetch(`/students/${encodeURIComponent(username)}/open-source?classmates=1`),
     enabled: !!username,
-    staleTime: 30 * 60_000,
-    retry: false,
+    staleTime: 10 * 60_000,
   });
+
+  const external = data?.prs.filter((p) => p.kind === "external") ?? [];
+  const other = (data?.prs.length ?? 0) - external.length;
+  const repos = new Map<string, number>();
+  for (const p of external) repos.set(p.repo, p.stars);
+  const starred = [...repos.values()].filter((s) => s >= 10).length;
+  const programs = [...new Set(external.flatMap((p) => p.programs))];
 
   return (
     <Card>
@@ -23,35 +39,45 @@ export function OutsideContributionsCard({ username }: { username: string }) {
       </CardHeader>
       <CardContent className="space-y-3">
         {isLoading && <Skeleton className="h-20 w-full" />}
-        {data && !data.available && (
-          <p className="text-sm text-muted-foreground">Not available: {data.reason ?? "GitHub could not be reached"}.</p>
+        {error && <p className="text-sm text-muted-foreground">Could not load open-source work: {(error as Error).message}</p>}
+        {data && !data.lastSyncedAt && (
+          <p className="text-sm text-muted-foreground">Not fetched yet. It's collected with the daily sync; an admin can refresh it from the Open Source page.</p>
         )}
-        {data?.available && (
+        {data?.lastSyncedAt && (
           <>
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-lg border border-border p-2">
-                <p className="text-xl font-semibold">{data.mergedExternal}</p>
+                <p className="text-xl font-semibold">{external.length}</p>
                 <p className="text-[11px] text-muted-foreground">PRs merged elsewhere</p>
               </div>
               <div className="rounded-lg border border-border p-2">
-                <p className="text-xl font-semibold">{data.repos.length}</p>
+                <p className="text-xl font-semibold">{repos.size}</p>
                 <p className="text-[11px] text-muted-foreground">projects</p>
               </div>
               <div className="rounded-lg border border-border p-2">
-                <p className="text-xl font-semibold">{data.reviewsLastYear ?? "–"}</p>
-                <p className="text-[11px] text-muted-foreground">reviews, 12 months</p>
+                <p className="text-xl font-semibold">{starred}</p>
+                <p className="text-[11px] text-muted-foreground">with 10+ stars</p>
               </div>
             </div>
-            {data.recent.length === 0 ? (
+            {programs.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {programs.map((p) => <Badge key={p} variant="outline" className="text-[10px]">{p}</Badge>)}
+              </div>
+            )}
+            {external.length === 0 ? (
               <p className="text-sm text-muted-foreground">No merged pull requests to outside projects yet. A docs fix to a library you use is a good first one.</p>
             ) : (
               <ul className="space-y-2 text-sm">
-                {data.recent.map((p) => (
+                {external.slice(0, 6).map((p) => (
                   <li key={p.url}>
                     <a href={p.url} target="_blank" rel="noreferrer" className="group flex items-start gap-1.5 hover:underline">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{p.title}</span>
-                        <span className="block text-xs text-muted-foreground">{p.repo}</span>
+                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <span className="truncate">{p.repo}</span>
+                          <span className="flex shrink-0 items-center gap-0.5"><Star className="h-3 w-3" />{compact(p.stars)}</span>
+                          <span className="shrink-0">· {formatDistanceToNowStrict(new Date(p.mergedAt))} ago</span>
+                        </span>
                       </span>
                       <ExternalLink className="mt-1 h-3 w-3 shrink-0 text-muted-foreground group-hover:text-foreground" />
                     </a>
@@ -59,9 +85,12 @@ export function OutsideContributionsCard({ username }: { username: string }) {
                 ))}
               </ul>
             )}
-            {data.mergedCohortOrg > 0 && (
-              <p className="text-xs text-muted-foreground">Plus {data.mergedCohortOrg} merged in the university organisation, not counted above.</p>
+            {other > 0 && (
+              <p className="text-xs text-muted-foreground">Plus {other} merged into classmates' or tutorial repos, not counted above.</p>
             )}
+            <Link href="/open-source" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+              See the whole cohort <ArrowRight className="h-3 w-3" />
+            </Link>
           </>
         )}
       </CardContent>

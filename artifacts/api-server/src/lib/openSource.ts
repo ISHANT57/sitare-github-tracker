@@ -7,12 +7,13 @@
  * Aggregation: pure functions over the stored rows (leaderboard, repos,
  * programs), so the page can filter by time window and repo stars cheaply.
  */
-import { eq, inArray, max } from "drizzle-orm";
+import { eq, ilike, inArray, max } from "drizzle-orm";
 import { db, openSourcePrsTable, studentsTable, type InsertOpenSourcePr, type OpenSourcePr } from "@workspace/db";
 import { config } from "./config";
 import { graphql, isValidGitHubLogin } from "./github";
 import { logger } from "./logger";
 import { runConcurrent } from "./sync";
+import type { OutsideContributions } from "./outside";
 
 // ---------------------------------------------------------------- programs
 
@@ -236,6 +237,33 @@ export async function syncOpenSource(usernames?: string[]): Promise<{ students: 
 export async function lastOpenSourceSync(): Promise<Date | null> {
   const [row] = await db.select({ at: max(openSourcePrsTable.syncedAt) }).from(openSourcePrsTable);
   return row?.at ?? null;
+}
+
+/**
+ * A student's outside contributions in the older OutsideContributions shape
+ * (profile card fallback, PDF report), built from stored rows. Null when the
+ * open-source sync has never run, so callers can fall back to a live lookup.
+ */
+export async function storedOutside(username: string): Promise<OutsideContributions | null> {
+  if (!(await lastOpenSourceSync())) return null;
+  const [student] = await db.select({ id: studentsTable.id }).from(studentsTable).where(ilike(studentsTable.username, username));
+  if (!student) return null;
+  return outsideFromRows(await loadPrs([student.id]));
+}
+
+/** Pure and tested. */
+export function outsideFromRows(rows: Pick<OpenSourcePr, "title" | "prUrl" | "repo" | "repoOwner" | "mergedAt" | "kind">[]): OutsideContributions {
+  const external = rows.filter((r) => r.kind === "external").sort((a, b) => +new Date(b.mergedAt) - +new Date(a.mergedAt));
+  return {
+    available: true,
+    mergedExternal: external.length,
+    mergedCohortOrg: 0,
+    reviewsLastYear: null,
+    repos: [...new Set(external.map((r) => r.repo))].slice(0, 12),
+    recent: external.slice(0, 6).map((r) => ({
+      title: r.title, url: r.prUrl, repo: r.repo, owner: r.repoOwner, mergedAt: new Date(r.mergedAt).toISOString(), kind: "external" as const,
+    })),
+  };
 }
 
 export async function loadPrs(studentIds?: number[]): Promise<OpenSourcePr[]> {
