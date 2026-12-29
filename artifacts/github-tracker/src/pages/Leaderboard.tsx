@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
+import { LeaguePill } from "@/components/LeaguePill";
 import { downloadCsv } from "@/lib/csv";
 
 import { UpdatedAgo } from "@/components/LiveData";
@@ -211,6 +212,8 @@ export default function Leaderboard() {
                         </Link>
                         <div className="flex items-center space-x-2 text-xs text-muted-foreground mt-1">
                           <span className="bg-secondary px-1.5 py-0.5 rounded-sm">{entry.student.batch}</span>
+                          {entry.student.score !== undefined && <LeaguePill score={Number(entry.student.score) || 0} iconOnly className="sm:hidden" />}
+                          {entry.student.score !== undefined && <LeaguePill score={Number(entry.student.score) || 0} className="hidden sm:inline-flex" />}
                           <span className="hidden sm:inline">•</span>
                           <span className="hidden truncate sm:inline">@{entry.student.username}</span>
                         </div>

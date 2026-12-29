@@ -51,6 +51,8 @@ import { OutsideContributionsCard } from "@/components/features/OutsideContribut
 import { PortfolioShare } from "@/components/features/PortfolioShare";
 import { apiFetch } from "@/lib/api";
 import { computeBadges } from "@/components/BadgeCollection";
+import { LeagueCard } from "@/components/features/LeagueCard";
+import type { StudentOpenSource } from "@/lib/features";
 import { downloadCsv } from "@/lib/csv";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -123,6 +125,14 @@ export default function StudentProfile() {
   });
 
   const [reportBusy, setReportBusy] = React.useState(false);
+  // Shared with the open-source card (same query key), for the Open Sourcer badge.
+  const { data: openSource } = useQuery<StudentOpenSource>({
+    queryKey: ["student-open-source", username],
+    queryFn: () => apiFetch(`/students/${encodeURIComponent(username)}/open-source?classmates=1`),
+    enabled: !!username,
+    staleTime: 10 * 60_000,
+  });
+  const openSourcePrs = openSource?.lastSyncedAt ? openSource.prs.filter((p) => p.kind === "external").length : undefined;
   async function handleReport() {
     if (!profile) return;
     setReportBusy(true);
@@ -136,6 +146,7 @@ export default function StudentProfile() {
         profile.streak,
         profile.recentActivity?.filter((a: { commits: number }) => a.commits > 0).length ?? 0,
         profile.languageBreakdown?.length ?? 0,
+        openSourcePrs,
       ).filter((b) => b.earned).map((b) => ({ label: b.badge.label, desc: b.badge.desc }));
       await downloadStudentReport(data, earned);
     } catch (e) {
@@ -337,6 +348,14 @@ export default function StudentProfile() {
             </Card>
           )}
 
+          {/* League and level */}
+          {profile && (
+            <LeagueCard
+              score={Number(profile.student.score) || 0}
+              contributions={(profile.student.totalCommits ?? 0) + ((profile.student as { totalPrsMerged?: number }).totalPrsMerged ?? 0)}
+            />
+          )}
+
           {/* Badges */}
           <Card>
             <CardHeader className="pb-3">
@@ -355,6 +374,7 @@ export default function StudentProfile() {
                   streak={profile.streak}
                   activeDays={profile.recentActivity?.filter((a: {commits: number}) => a.commits > 0).length ?? 0}
                   languageCount={profile.languageBreakdown?.length ?? 0}
+                  openSourcePrs={openSourcePrs}
                 />
               ) : null}
             </CardContent>
@@ -514,7 +534,7 @@ export default function StudentProfile() {
           {username && (
             <div className="grid gap-6 md:grid-cols-2">
               <ProjectHealthCard username={username} />
-              <OutsideContributionsCard username={username} />
+              <OutsideContributionsCard username={username} name={profile?.student.name} />
             </div>
           )}
           {username && <StudentInsights username={username} />}
