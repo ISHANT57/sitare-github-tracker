@@ -1,4 +1,6 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { useTheme } from "@/lib/theme";
+import { isAndroidApp } from "@/lib/androidApp";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -11,6 +13,7 @@ const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Landing = lazy(() => import("@/pages/Landing"));
 const Challenges = lazy(() => import("@/pages/Challenges"));
 const OpenSource = lazy(() => import("@/pages/OpenSource"));
+const RepoBuddy = lazy(() => import("@/pages/RepoBuddy"));
 const Public = lazy(() => import("@/pages/Public"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 const Students = lazy(() => import("@/pages/Students"));
@@ -51,10 +54,13 @@ const PageFallback = () => (
 
 function ThemeSync() {
   const [location] = useLocation();
+  const { resolved } = useTheme();
   useEffect(() => {
-    // The whole app uses the light editorial theme shared with the landing page.
-    document.documentElement.classList.remove("dark");
-  }, [location]);
+    // The landing page, public portfolios and the Android app (which passes its
+    // own Material You colors) stay light; app pages follow the chosen theme.
+    const forceLight = location === "/" || location.startsWith("/p/") || isAndroidApp;
+    document.documentElement.classList.toggle("dark", !forceLight && resolved === "dark");
+  }, [location, resolved]);
   return null;
 }
 
@@ -79,6 +85,7 @@ function Router() {
             <Route path="/leaderboard" component={Leaderboard} />
             <Route path="/challenges" component={Challenges} />
             <Route path="/open-source" component={OpenSource} />
+            <Route path="/repo-buddy" component={RepoBuddy} />
             <Route path="/students" component={Students} />
             <Route path="/students/:username" component={StudentProfile} />
             <Route path="/alerts" component={Alerts} />

@@ -1,10 +1,12 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Trophy, Users, Bell, GitBranch, GitCompare, LayoutGrid, BarChart3, Settings, ArrowUpRight, Swords, GitPullRequest } from "lucide-react";
+import { LayoutDashboard, Trophy, Users, Bell, GitBranch, GitCompare, LayoutGrid, BarChart3, Settings, ArrowUpRight, Swords, GitPullRequest, Compass, Search } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { AuthWidget } from "./AuthWidget";
+import { openCommandPalette } from "./CommandPalette";
+import { ThemeToggle } from "./ThemeToggle";
 
-const sections = [
+export const sections = [
   {
     label: "Overview",
     items: [
@@ -13,6 +15,7 @@ const sections = [
       { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
       { name: "Challenges", href: "/challenges", icon: Swords },
       { name: "Open Source", href: "/open-source", icon: GitPullRequest },
+      { name: "Repo Buddy", href: "/repo-buddy", icon: Compass },
     ],
   },
   {
@@ -65,6 +68,18 @@ export function SidebarContent() {
         <BrandMark />
       </div>
 
+      <div className="px-3">
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          className="flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <Search className="h-4 w-4" />
+          <span className="flex-1 text-left">Search…</span>
+          <kbd className="hidden rounded border border-border bg-muted px-1.5 font-mono text-[10px] sm:inline">Ctrl K</kbd>
+        </button>
+      </div>
+
       <nav className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
         {groups.map((group) => (
           <div key={group.label}>
@@ -104,7 +119,7 @@ export function SidebarContent() {
       <div className="space-y-3 border-t border-sidebar-border p-4">
         <AuthWidget />
         <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground">
-          <span>v1.0.0</span>
+          <span className="flex items-center gap-2">v1.0.0 <ThemeToggle /></span>
           <Link href="/" className="inline-flex items-center gap-1 hover:text-primary">
             Home <ArrowUpRight className="h-3 w-3" />
           </Link>

@@ -138,6 +138,7 @@
 }
 
 .dark {
+  /* Warm dark theme: charcoal surfaces with the same terracotta accent. */
   --button-outline: rgba(255,255,255, .10);
   --badge-outline: rgba(255,255,255, .05);
   --opaque-button-border-intensity: 9;
@@ -145,51 +146,51 @@
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 224 25% 8%;
-  --foreground: 220 15% 90%;
+  --background: 30 8% 8%;        /* #161412 */
+  --foreground: 36 20% 90%;
 
-  --border: 224 20% 16%;
+  --border: 30 7% 19%;
 
-  --card: 224 25% 10%;
-  --card-foreground: 220 15% 90%;
-  --card-border: 224 20% 16%;
+  --card: 30 8% 11%;
+  --card-foreground: 36 20% 90%;
+  --card-border: 30 7% 19%;
 
-  --sidebar: 224 25% 9%;
-  --sidebar-foreground: 220 15% 80%;
-  --sidebar-border: 224 20% 16%;
-  --sidebar-primary: 152 70% 45%;
-  --sidebar-primary-foreground: 224 25% 8%;
-  --sidebar-accent: 224 20% 16%;
-  --sidebar-accent-foreground: 220 15% 90%;
-  --sidebar-ring: 152 70% 45%;
+  --sidebar: 30 8% 10%;
+  --sidebar-foreground: 36 15% 82%;
+  --sidebar-border: 30 7% 18%;
+  --sidebar-primary: 16 70% 62%;
+  --sidebar-primary-foreground: 30 8% 8%;
+  --sidebar-accent: 16 30% 18%;
+  --sidebar-accent-foreground: 16 80% 78%;
+  --sidebar-ring: 16 70% 62%;
 
-  --popover: 224 25% 10%;
-  --popover-foreground: 220 15% 90%;
-  --popover-border: 224 20% 16%;
+  --popover: 30 8% 12%;
+  --popover-foreground: 36 20% 90%;
+  --popover-border: 30 7% 20%;
 
-  --primary: 152 70% 45%;
-  --primary-foreground: 224 25% 8%;
+  --primary: 16 70% 62%;         /* lighter terracotta for contrast on dark */
+  --primary-foreground: 30 8% 8%;
 
-  --secondary: 224 20% 16%;
-  --secondary-foreground: 220 15% 90%;
+  --secondary: 30 7% 17%;
+  --secondary-foreground: 36 20% 90%;
 
-  --muted: 224 20% 14%;
-  --muted-foreground: 220 15% 60%;
+  --muted: 30 7% 15%;
+  --muted-foreground: 33 10% 62%;
 
-  --accent: 224 20% 16%;
-  --accent-foreground: 220 15% 90%;
+  --accent: 16 30% 18%;
+  --accent-foreground: 16 80% 80%;
 
-  --destructive: 0 60% 50%;
-  --destructive-foreground: 220 15% 90%;
+  --destructive: 4 65% 55%;
+  --destructive-foreground: 36 20% 95%;
 
-  --input: 224 20% 20%;
-  --ring: 152 70% 45%;
-  
-  --chart-1: 152 70% 45%;
-  --chart-2: 200 80% 50%;
-  --chart-3: 45 90% 50%;
-  --chart-4: 280 60% 60%;
-  --chart-5: 0 84% 60%;
+  --input: 30 7% 22%;
+  --ring: 16 70% 62%;
+
+  --chart-1: 16 70% 62%;
+  --chart-2: 186 40% 52%;
+  --chart-3: 38 80% 58%;
+  --chart-4: 330 40% 62%;
+  --chart-5: 215 18% 62%;
 }
 
 @layer base {
@@ -208,6 +209,12 @@
     hsl(var(--background));
 }
 
+.dark .app-surface {
+  background:
+    radial-gradient(1200px 500px at 85% -10%, hsl(16 50% 30% / 0.18), transparent 60%),
+    hsl(var(--background));
+}
+
 /* Recharts tooltips and grid lines pick up the warm palette. */
 .recharts-cartesian-grid line { stroke: hsl(var(--border)); }
 .recharts-default-tooltip {
@@ -215,4 +222,18 @@
   border-color: hsl(var(--border)) !important;
   background: hsl(var(--popover)) !important;
   box-shadow: 0 8px 24px -12px rgba(60, 40, 20, 0.18);
+}
+
+/* Legendary badge tier: a slow shimmer (GitBuddy-style), off for reduced motion. */
+.badge-legendary {
+  background-size: 200% 100%;
+  animation: badge-shimmer 4s ease-in-out infinite;
+  box-shadow: 0 0 0 1px hsl(300 70% 70% / 0.25), 0 0 12px hsl(300 70% 60% / 0.25);
+}
+@keyframes badge-shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge-legendary { animation: none; }
 }
