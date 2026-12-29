@@ -257,6 +257,7 @@ export default function OpenSource() {
                           {r.language && <span>{r.language}</span>}
                           <span>{r.mergedPrs} merged PR{r.mergedPrs === 1 ? "" : "s"}</span>
                           <span>last {ago(r.lastMergedAt)}</span>
+                          <Link href={`/repo-buddy?repo=${encodeURIComponent(r.repo)}`} className="text-primary hover:underline">Check with Repo Buddy</Link>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {r.contributors.map((c) => (

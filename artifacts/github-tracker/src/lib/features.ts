@@ -200,3 +200,53 @@ export interface StudentOpenSource {
     kind: "external" | "classmate" | "practice";
   }[];
 }
+
+// ---- Repo Buddy (GET /repo-buddy?repo=owner/name) ----
+export type RepoCheckStatus = "good" | "ok" | "bad" | "unknown";
+export interface RepoBuddyIssue {
+  title: string;
+  url: string;
+  number: number;
+  labels: string[];
+  assigned: boolean;
+  comments: number;
+  createdAt: string;
+}
+export interface RepoBuddyReport {
+  repo: {
+    fullName: string;
+    description: string | null;
+    htmlUrl: string;
+    homepage: string | null;
+    stars: number;
+    forks: number;
+    openIssues: number;
+    language: string | null;
+    topics: string[];
+    license: string | null;
+    archived: boolean;
+    fork: boolean;
+    parent: string | null;
+    defaultBranch: string;
+  };
+  score: number;
+  verdict: { id: "great" | "good" | "maybe" | "avoid"; title: string; summary: string };
+  checks: { id: string; label: string; status: RepoCheckStatus; points: number; max: number; detail: string }[];
+  warnings: string[];
+  stats: {
+    daysSinceLastCommit: number | null;
+    commits90d: number;
+    commits90dCapped: boolean;
+    activeAuthors90d: number;
+    contributors: number | null;
+    mergeRate: number | null;
+    medianMergeDays: number | null;
+    outsideMerged: number;
+  };
+  weekly: { week: string; commits: number }[];
+  languages: { name: string; percent: number }[];
+  beginnerIssues: RepoBuddyIssue[];
+  latestRelease: { name: string; publishedAt: string; url: string } | null;
+  community: { readme: boolean; contributing: boolean; codeOfConduct: boolean; license: boolean } | null;
+  checkedAt: string;
+}

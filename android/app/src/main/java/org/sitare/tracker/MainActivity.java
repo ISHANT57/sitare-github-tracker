@@ -68,8 +68,8 @@ public class MainActivity extends AppCompatActivity {
     /** Pages in the navigation bar/rail, by item id; every other page highlights "More". */
     private static final int[] NAV_IDS = {R.id.nav_dashboard, R.id.nav_leaderboard, R.id.nav_open_source, R.id.nav_students};
     private static final String[] NAV_PATHS = {"/dashboard", "/leaderboard", "/open-source", "/students"};
-    private static final int[] MORE_IDS = {R.id.more_analytics, R.id.more_challenges, R.id.more_batches, R.id.more_compare, R.id.more_alerts};
-    private static final String[] MORE_PATHS = {"/analytics", "/challenges", "/batches", "/compare", "/alerts"};
+    private static final int[] MORE_IDS = {R.id.more_analytics, R.id.more_challenges, R.id.more_batches, R.id.more_compare, R.id.more_repo_buddy, R.id.more_alerts};
+    private static final String[] MORE_PATHS = {"/analytics", "/challenges", "/batches", "/compare", "/repo-buddy", "/alerts"};
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private WebView web;

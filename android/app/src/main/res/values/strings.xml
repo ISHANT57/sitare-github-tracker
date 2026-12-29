@@ -19,6 +19,7 @@
     <string name="nav_batches">Batches</string>
     <string name="nav_compare">Compare</string>
     <string name="nav_alerts">Alerts</string>
+    <string name="nav_repo_buddy">Repo Buddy</string>
     <string name="nav_account">Account and admin</string>
     <string name="nav_reload">Reload page</string>
     <string name="find_student">Find a student</string>
