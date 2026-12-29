@@ -1,11 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Sitare" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:colorPrimary">@color/accent</item>
-        <item name="android:colorAccent">@color/accent</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">true</item>
+    <!--
+      Material 3 theme. On Android 12+ DynamicColors (see SitareApp) replaces
+      these colors with the user's wallpaper palette (Material You); older
+      phones keep the tracker's warm terracotta palette below. Light only,
+      matching the web app. Text uses the M3 type scale in Roboto, the
+      Android system font.
+    -->
+    <style name="Theme.Sitare" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#A04A28</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFDBCD</item>
+        <item name="colorOnPrimaryContainer">#3A0B00</item>
+        <item name="colorSecondary">#77574B</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#F6E3D8</item>
+        <item name="colorOnSecondaryContainer">#6E2E14</item>
+        <item name="colorTertiary">#2F6670</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#B5EBF6</item>
+        <item name="colorOnTertiaryContainer">#001F25</item>
+        <item name="colorError">#BA1A1A</item>
+        <item name="colorOnError">#FFFFFF</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="colorOnBackground">@color/ink</item>
+        <item name="colorSurface">@color/bg</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorSurfaceVariant">#EFE6DA</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorOutline">#8F877C</item>
+        <item name="colorOutlineVariant">@color/border</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">@color/card</item>
+        <item name="colorSurfaceContainer">#EFE8DD</item>
+        <item name="colorSurfaceContainerHigh">#EAE2D6</item>
+        <item name="colorSurfaceContainerHighest">#E4DBCE</item>
+
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowBackground">?android:colorBackground</item>
     </style>
 </resources>

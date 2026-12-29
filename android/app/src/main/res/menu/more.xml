@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@+id/more_pages" android:checkableBehavior="single">
+        <item android:id="@+id/more_analytics" android:icon="@drawable/ic_bar_chart" android:title="@string/nav_analytics" />
+        <item android:id="@+id/more_challenges" android:icon="@drawable/ic_flag" android:title="@string/nav_challenges" />
+        <item android:id="@+id/more_batches" android:icon="@drawable/ic_grid" android:title="@string/nav_batches" />
+        <item android:id="@+id/more_compare" android:icon="@drawable/ic_compare" android:title="@string/nav_compare" />
+        <item android:id="@+id/more_alerts" android:icon="@drawable/ic_bell" android:title="@string/nav_alerts" />
+    </group>
+    <group android:id="@+id/more_actions">
+        <item android:id="@+id/more_account" android:icon="@drawable/ic_account" android:title="@string/nav_account" />
+        <item android:id="@+id/more_reload" android:icon="@drawable/ic_refresh" android:title="@string/nav_reload" />
+    </group>
+</menu>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { isAndroidApp } from "@/lib/androidApp";
 import { BrandMark, Sidebar, SidebarContent } from "./Sidebar";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -11,13 +12,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // Close the mobile menu whenever the page changes.
   useEffect(() => setMenuOpen(false), [location]);
 
+  // In the Android app the native bar/rail replaces the sidebar; its "Account
+  // and admin" item opens this menu for sign-in and admin pages.
+  useEffect(() => {
+    if (!isAndroidApp) return;
+    const w = window as unknown as { sitareOpenMenu?: () => void };
+    w.sitareOpenMenu = () => setMenuOpen(true);
+    return () => { delete w.sitareOpenMenu; };
+  }, []);
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
-      <Sidebar />
+      {!isAndroidApp && <Sidebar />}
 
       <main className="app-surface relative flex-1 overflow-y-auto overflow-x-hidden">
         {/* Mobile and tablet top bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md lg:hidden">
+        {!isAndroidApp && <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md lg:hidden">
           <BrandMark />
           <button
             type="button"
@@ -27,9 +37,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </button>
-        </header>
+        </header>}
 
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
+        {/* In the Android app, extra bottom room keeps the last row clear of the FAB. */}
+        <div className={`mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10${isAndroidApp ? " pb-24 sm:pb-24 lg:pb-24" : ""}`}>
           {children}
         </div>
       </main>
