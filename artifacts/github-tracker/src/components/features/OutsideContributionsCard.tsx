@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowRight, ExternalLink, GitMerge, Star } from "lucide-react";
+import { ArrowRight, Copy, Download, ExternalLink, GitMerge, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { downloadFile } from "@/lib/csv";
+import { openSourceMarkdown } from "@/lib/cvMarkdown";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +19,8 @@ const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 
  * open-source data (refreshed with the daily sync), so the card never depends
  * on GitHub's search API answering during a page view.
  */
-export function OutsideContributionsCard({ username }: { username: string }) {
+export function OutsideContributionsCard({ username, name }: { username: string; name?: string }) {
+  const { toast } = useToast();
   const { data, isLoading, error } = useQuery<StudentOpenSource>({
     queryKey: ["student-open-source", username],
     // classmates=1 returns everything; the card separates the kinds itself.
@@ -87,6 +92,33 @@ export function OutsideContributionsCard({ username }: { username: string }) {
             )}
             {other > 0 && (
               <p className="text-xs text-muted-foreground">Plus {other} merged into classmates' or tutorial repos, not counted above.</p>
+            )}
+            {external.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1.5"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(openSourceMarkdown(name ?? username, username, data.prs));
+                      toast({ title: "Copied", description: "Markdown for your CV or LinkedIn is on the clipboard." });
+                    } catch {
+                      toast({ title: "Couldn't copy", description: "Use Download instead.", variant: "destructive" });
+                    }
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy for CV
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1.5"
+                  onClick={() => downloadFile(`${username}-open-source.md`, openSourceMarkdown(name ?? username, username, data.prs), "text/markdown")}
+                >
+                  <Download className="h-3.5 w-3.5" /> Markdown
+                </Button>
+              </div>
             )}
             <Link href="/open-source" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
               See the whole cohort <ArrowRight className="h-3 w-3" />
