@@ -129,7 +129,7 @@ export default function Compare() {
     <div className="space-y-6 sm:space-y-8">
       <div className="space-y-1">
         <Eyebrow>Head to head</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+        <h1 className="page-title">
           Compare Students
         </h1>
         <p className="text-muted-foreground">

@@ -266,11 +266,11 @@ export default function Students() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <Eyebrow>Roster</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Students</h1>
+          <h1 className="page-title">Students</h1>
           <p className="text-muted-foreground">Manage and track individual student progress.</p>
         </div>
         {isAdmin && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => syncAll.mutate()} disabled={syncAll.isPending}>
             <RefreshCw className={`mr-2 h-4 w-4 ${syncAll.isPending ? "animate-spin" : ""}`} />
             Sync All

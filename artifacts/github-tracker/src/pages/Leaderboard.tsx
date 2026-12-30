@@ -79,7 +79,7 @@ export default function Leaderboard() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
           <Eyebrow>Rankings</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Leaderboard</h1>
+          <h1 className="page-title">Leaderboard</h1>
           <p className="text-muted-foreground">
             {mode === "date"
               ? `Rankings for ${selectedDate} — sorted by commits that day.`
@@ -88,7 +88,7 @@ export default function Leaderboard() {
           <p className="text-sm text-muted-foreground" aria-live="polite"><UpdatedAgo lastSyncAt={newest} /></p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {/* Mode toggle */}
           <div className="flex rounded-md border border-border overflow-hidden text-sm">
             <button
@@ -115,7 +115,7 @@ export default function Leaderboard() {
           {mode === "period" ? (
             <>
               <Select value={period} onValueChange={(v) => setPeriod(v as GetLeaderboardPeriod)}>
-                <SelectTrigger className="w-[130px]">
+                <SelectTrigger className="min-w-[7.5rem] flex-1 sm:w-[130px] sm:flex-none">
                   <SelectValue placeholder="Select period" />
                 </SelectTrigger>
                 <SelectContent>
@@ -126,7 +126,7 @@ export default function Leaderboard() {
                 </SelectContent>
               </Select>
               <Select value={batch} onValueChange={setBatch}>
-                <SelectTrigger className="w-[160px]">
+                <SelectTrigger className="min-w-[8.5rem] flex-1 sm:w-[160px] sm:flex-none">
                   <SelectValue placeholder="All Batches" />
                 </SelectTrigger>
                 <SelectContent>
@@ -206,15 +206,15 @@ export default function Leaderboard() {
                       <div className="min-w-0">
                         <Link
                           href={`/students/${entry.student.username}`}
-                          className="block truncate font-medium transition-colors hover:text-primary"
+                          className="line-clamp-2 break-words font-medium leading-snug transition-colors hover:text-primary"
                         >
                           {entry.student.name}
                         </Link>
-                        <div className="flex items-center space-x-2 text-xs text-muted-foreground mt-1">
-                          <span className="bg-secondary px-1.5 py-0.5 rounded-sm">{entry.student.batch}</span>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                          <span className="max-w-[9rem] truncate rounded-sm bg-secondary px-1.5 py-0.5">{entry.student.batch}</span>
                           {entry.student.score !== undefined && <LeaguePill score={Number(entry.student.score) || 0} iconOnly className="sm:hidden" />}
                           {entry.student.score !== undefined && <LeaguePill score={Number(entry.student.score) || 0} className="hidden sm:inline-flex" />}
-                          <span className="hidden sm:inline">•</span>
+                          <span className="hidden sm:inline" aria-hidden>•</span>
                           <span className="hidden truncate sm:inline">@{entry.student.username}</span>
                         </div>
                       </div>
@@ -294,7 +294,7 @@ function PodiumCard({ entry, position, mode }: { entry: any; position: number; m
       )}
     >
       {isFirst && <div className="absolute top-0 left-0 right-0 h-1 bg-primary"></div>}
-      <CardContent className="flex flex-col items-center p-3 text-center sm:p-6">
+      <CardContent className="flex flex-col items-center p-2.5 text-center sm:p-6">
         <div className="relative mb-4">
           <Avatar
             className={cn("border-2 border-background shadow-sm", isFirst ? "h-14 w-14 sm:h-24 sm:w-24" : "h-11 w-11 sm:h-16 sm:w-16")}
@@ -308,11 +308,12 @@ function PodiumCard({ entry, position, mode }: { entry: any; position: number; m
         </div>
         <Link
           href={`/students/${entry.student.username}`}
-          className="mb-1 w-full truncate text-sm font-bold transition-colors hover:text-primary sm:text-lg"
+          className="mb-1 line-clamp-2 w-full break-words text-[13px] font-bold leading-tight transition-colors hover:text-primary sm:text-lg"
+          title={entry.student.name}
         >
           {entry.student.name}
         </Link>
-        <span className="mb-3 rounded bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground sm:mb-4 sm:text-xs">
+        <span className="mb-3 max-w-full truncate rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground sm:mb-4 sm:px-2 sm:text-xs">
           {entry.student.batch}
         </span>
         <div className="w-full rounded-lg bg-muted/50 p-2 sm:p-3">

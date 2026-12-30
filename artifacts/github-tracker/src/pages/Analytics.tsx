@@ -5,6 +5,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { AlertTriangle, Activity, GitPullRequest, Scale, Users, Flame, Download, ShieldCheck } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -33,18 +34,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 const tooltipStyle = { backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 };
 
 function Kpi({ icon: Icon, label, value, hint }: { icon: typeof Users; label: string; value: string | number; hint: string }) {
-  return (
-    <Card>
-      <CardContent className="p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
-          <span className="truncate">{label}</span>
-          <Icon className="h-4 w-4 shrink-0" />
-        </div>
-        <div className="mt-3 font-mono text-2xl font-semibold tracking-tight sm:text-3xl">{value}</div>
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-      </CardContent>
-    </Card>
-  );
+  return <StatCard label={label} value={value} hint={hint} icon={<Icon />} />;
 }
 
 function Who({ s }: { s: StudentLite }) {
@@ -76,7 +66,7 @@ export default function Analytics() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <Eyebrow>Cohort intelligence</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Analytics</h1>
+          <h1 className="page-title">Analytics</h1>
           <p className="text-muted-foreground">Engagement, consistency and risk across the whole cohort.</p>
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-border p-1" role="group" aria-label="Time window">

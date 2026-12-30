@@ -48,7 +48,7 @@ export function BrandMark() {
 /** Desktop sidebar: always visible from the lg breakpoint up. */
 export function Sidebar() {
   return (
-    <aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+    <aside className="hidden h-dvh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
       <SidebarContent />
     </aside>
   );

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -105,6 +105,13 @@ export function YearlyHeatmap({ username }: Props) {
     return { weeks: wks, monthLabels: labels, maxCount: max };
   }, [data, selectedYear]);
 
+  // On narrow screens, open the current year at its latest weeks rather than January.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el && selectedYear === currentYear) el.scrollLeft = el.scrollWidth;
+  }, [weeks, selectedYear, currentYear]);
+
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -136,17 +143,19 @@ export function YearlyHeatmap({ username }: Props) {
         </div>
 
         {/* Year navigation */}
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 max-w-full items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
+            className="h-7 w-7 shrink-0"
+            aria-label="Previous year"
             disabled={selectedYear <= (availableYears[availableYears.length - 1] ?? 2022)}
             onClick={() => setSelectedYear((y) => y - 1)}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <div className="flex gap-1">
+          {/* Year chips scroll sideways on narrow screens instead of overflowing. */}
+          <div className="flex min-w-0 gap-1 overflow-x-auto">
             {availableYears.map((y) => (
               <button
                 key={y}
@@ -164,7 +173,8 @@ export function YearlyHeatmap({ username }: Props) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
+            className="h-7 w-7 shrink-0"
+            aria-label="Next year"
             disabled={selectedYear >= currentYear}
             onClick={() => setSelectedYear((y) => y + 1)}
           >
@@ -174,7 +184,7 @@ export function YearlyHeatmap({ username }: Props) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 ml-1"
+            className="ml-1 h-7 w-7 shrink-0"
             onClick={handleBackfill}
             disabled={backfilling}
             title="Backfill full history from GitHub"
@@ -185,8 +195,8 @@ export function YearlyHeatmap({ username }: Props) {
         </div>
       </div>
 
-      {/* Heatmap grid */}
-      <div className="w-full overflow-x-auto">
+      {/* Heatmap grid: scrolls sideways on narrow screens, opening at the latest weeks. */}
+      <div ref={scrollRef} className="w-full overflow-x-auto overscroll-x-contain pb-1">
         <div className="inline-block min-w-max">
           {/* Month labels */}
           <div className="flex mb-1 ml-7">

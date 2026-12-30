@@ -67,7 +67,7 @@ function Stat({ icon: Icon, label, value, hint }: { icon: typeof GitMerge; label
           <Icon className="h-4 w-4 text-primary" />
         </div>
         <div className="min-w-0">
-          <div className="text-2xl font-semibold tabular-nums leading-tight">{value}</div>
+          <div className="stat-value truncate font-semibold">{value}</div>
           <div className="text-xs leading-snug text-muted-foreground">{label}{hint ? ` · ${hint}` : ""}</div>
         </div>
       </CardContent>
@@ -161,7 +161,7 @@ export default function OpenSource() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <Eyebrow>Open source</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Open source</h1>
+          <h1 className="page-title">Open source</h1>
           <p className="max-w-2xl text-muted-foreground">
             Pull requests merged into other people's projects, outside the Sitare organisations. Who contributes, and where.
           </p>

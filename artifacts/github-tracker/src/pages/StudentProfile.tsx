@@ -193,9 +193,9 @@ export default function StudentProfile() {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           {isProfileLoading ? (
-            <Skeleton className="h-16 w-16 rounded-full shrink-0" />
+            <Skeleton className="h-12 w-12 rounded-full shrink-0 sm:h-16 sm:w-16" />
           ) : (
-            <Avatar className="h-16 w-16 border-2 border-primary/20 shrink-0">
+            <Avatar className="h-12 w-12 border-2 border-primary/20 shrink-0 sm:h-16 sm:w-16">
               <AvatarImage src={profile?.student.avatarUrl || undefined} />
               <AvatarFallback className="text-xl">{profile?.student.name.substring(0, 2).toUpperCase()}</AvatarFallback>
             </Avatar>
@@ -208,7 +208,7 @@ export default function StudentProfile() {
               </>
             ) : (
               <>
-                <h1 className="truncate text-2xl font-bold tracking-tight">{profile?.student.name}</h1>
+                <h1 className="page-title break-words">{profile?.student.name}</h1>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                   <a
                     href={`https://github.com/${profile?.student.username}`}
@@ -229,7 +229,7 @@ export default function StudentProfile() {
             )}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
           <Button variant="outline" onClick={() => syncStudent.mutate({ username })} disabled={syncStudent.isPending || isProfileLoading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${syncStudent.isPending ? 'animate-spin' : ''}`} />
             Sync Now

@@ -14,7 +14,7 @@ export default function Alerts() {
     <div className="space-y-6 sm:space-y-8">
       <div className="space-y-1">
         <Eyebrow>Needs attention</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Alerts & Insights</h1>
+        <h1 className="page-title">Alerts & Insights</h1>
         <p className="text-muted-foreground">Actionable intelligence on student engagement and performance.</p>
       </div>
 
@@ -49,29 +49,29 @@ export default function Alerts() {
             ) : alerts?.inactiveStudents && alerts.inactiveStudents.length > 0 ? (
               <div className="divide-y divide-border bg-background">
                 {alerts.inactiveStudents.map((student) => (
-                  <div key={student.id} className="p-4 flex items-center justify-between hover:bg-muted/50 transition-colors group">
-                    <div className="flex items-center space-x-4">
-                      <Avatar className="h-10 w-10 border border-destructive/20">
+                  <div key={student.id} className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-muted/50 group sm:p-4">
+                    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                      <Avatar className="h-10 w-10 shrink-0 border border-destructive/20">
                         <AvatarImage src={student.avatarUrl || undefined} />
                         <AvatarFallback>{student.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
-                      <div>
-                        <Link href={`/students/${student.username}`} className="font-medium hover:text-primary transition-colors block">
+                      <div className="min-w-0">
+                        <Link href={`/students/${student.username}`} className="block truncate font-medium transition-colors hover:text-primary">
                           {student.name}
                         </Link>
-                        <div className="flex items-center space-x-2 text-xs text-muted-foreground mt-1">
-                          <span className="bg-secondary px-1.5 py-0.5 rounded-sm">{student.batch}</span>
-                          <a href={`https://github.com/${student.username}`} target="_blank" rel="noreferrer" className="flex items-center hover:text-foreground hover:underline transition-colors">
-                            <Github className="mr-1 h-3 w-3" /> {student.username} <ExternalLink className="ml-0.5 h-2.5 w-2.5" />
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                          <span className="max-w-[9rem] truncate rounded-sm bg-secondary px-1.5 py-0.5">{student.batch}</span>
+                          <a href={`https://github.com/${student.username}`} target="_blank" rel="noreferrer" className="flex min-w-0 items-center hover:text-foreground hover:underline transition-colors">
+                            <Github className="mr-1 h-3 w-3 shrink-0" /> <span className="truncate">{student.username}</span> <ExternalLink className="ml-0.5 h-2.5 w-2.5 shrink-0" />
                           </a>
                         </div>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-xs text-muted-foreground flex items-center justify-end mb-1">
+                    <div className="shrink-0 text-right">
+                      <div className="text-xs text-muted-foreground flex items-center justify-end mb-1 whitespace-nowrap">
                         <RefreshCw className="h-3 w-3 mr-1" /> Last Sync
                       </div>
-                      <div className="text-sm font-medium">
+                      <div className="whitespace-nowrap text-xs font-medium sm:text-sm">
                         {student.lastSyncAt ? formatDistanceToNow(parseISO(student.lastSyncAt), { addSuffix: true }) : 'Never'}
                       </div>
                     </div>
@@ -117,28 +117,28 @@ export default function Alerts() {
             ) : alerts?.topPerformers && alerts.topPerformers.length > 0 ? (
               <div className="divide-y divide-border bg-background">
                 {alerts.topPerformers.map((entry) => (
-                  <div key={entry.student.id} className="p-4 flex items-center justify-between hover:bg-muted/50 transition-colors group">
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/20 text-primary text-xs font-bold font-mono border border-primary/30">
+                  <div key={entry.student.id} className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-muted/50 group sm:p-4">
+                    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                      <div className="flex shrink-0 items-center justify-center w-6 h-6 rounded-full bg-primary/20 text-primary text-xs font-bold font-mono border border-primary/30">
                         {entry.rank}
                       </div>
-                      <Avatar className="h-10 w-10 border border-primary/20">
+                      <Avatar className="h-10 w-10 shrink-0 border border-primary/20">
                         <AvatarImage src={entry.student.avatarUrl || undefined} />
                         <AvatarFallback>{entry.student.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
-                      <div>
-                        <Link href={`/students/${entry.student.username}`} className="font-medium hover:text-primary transition-colors block">
+                      <div className="min-w-0">
+                        <Link href={`/students/${entry.student.username}`} className="block truncate font-medium transition-colors hover:text-primary">
                           {entry.student.name}
                         </Link>
-                        <div className="flex items-center space-x-2 text-xs text-muted-foreground mt-1">
-                          <span className="bg-secondary px-1.5 py-0.5 rounded-sm">{entry.student.batch}</span>
-                          <a href={`https://github.com/${entry.student.username}`} target="_blank" rel="noreferrer" className="flex items-center hover:text-foreground hover:underline transition-colors">
-                            <Github className="mr-1 h-3 w-3" /> {entry.student.username} <ExternalLink className="ml-0.5 h-2.5 w-2.5" />
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                          <span className="max-w-[9rem] truncate rounded-sm bg-secondary px-1.5 py-0.5">{entry.student.batch}</span>
+                          <a href={`https://github.com/${entry.student.username}`} target="_blank" rel="noreferrer" className="flex min-w-0 items-center hover:text-foreground hover:underline transition-colors">
+                            <Github className="mr-1 h-3 w-3 shrink-0" /> <span className="truncate">{entry.student.username}</span> <ExternalLink className="ml-0.5 h-2.5 w-2.5 shrink-0" />
                           </a>
                         </div>
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="shrink-0 text-right">
                       <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Score</div>
                       <div className="text-lg font-bold font-mono text-primary">{entry.score}</div>
                     </div>

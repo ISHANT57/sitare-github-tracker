@@ -197,8 +197,66 @@
   * {
     @apply border-border;
   }
+  html {
+    /* Stop mobile browsers inflating text on rotation; keep zoom working. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    line-height: 1.5;
+    /* Long usernames, repo names and URLs wrap instead of pushing layouts wider. */
+    overflow-wrap: break-word;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /*
+   * Grid children default to min-width: auto, so one long word, table or
+   * chart stretches its track past the screen. Let grid tracks shrink.
+   */
+  .grid > * {
+    min-width: 0;
+  }
+  /* Charts and media never exceed their container. */
+  .recharts-responsive-container,
+  canvas,
+  video {
+    max-width: 100%;
+  }
+  /* Comfortable touch targets on touch screens, without changing desktop density
+     (buttons get theirs from the Button component's sizes). */
+  @media (pointer: coarse) {
+    [role="tab"],
+    [role="combobox"],
+    select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+      min-height: 2.5rem;
+    }
+  }
+}
+
+@layer components {
+  /* Fluid page title: 24px on a 320px phone up to 36px on wide screens. */
+  .page-title {
+    font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.25rem);
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  /* Fluid page intro text under a title. */
+  .page-lead {
+    font-size: clamp(0.875rem, 0.83rem + 0.2vw, 1rem);
+    line-height: 1.55;
+  }
+  /* Big numbers in stat cards: 20px to 30px. */
+  .stat-value {
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.875rem);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
   }
 }
 

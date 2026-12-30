@@ -97,7 +97,7 @@ export default function Admin() {
     <div className="space-y-6 sm:space-y-8">
       <div className="space-y-1">
         <Eyebrow>Operations</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Admin</h1>
+        <h1 className="page-title">Admin</h1>
         <p className="text-muted-foreground">System health, sync history, roster import and audit trail.</p>
       </div>
 

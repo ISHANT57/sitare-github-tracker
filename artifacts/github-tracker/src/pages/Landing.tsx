@@ -63,7 +63,7 @@ function SectionHead({ eyebrow, title, body }: { eyebrow: string; title: ReactNo
     <Reveal className="grid gap-6 md:grid-cols-2 md:items-end mb-12">
       <div className="space-y-4">
         <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="text-4xl md:text-5xl font-semibold tracking-tight leading-[1.05]" style={{ color: C.ink }}>
+        <h2 className="text-[clamp(1.875rem,1.35rem+2.4vw,3rem)] font-semibold tracking-tight leading-[1.08]" style={{ color: C.ink }}>
           {title}
         </h2>
       </div>
@@ -121,10 +121,10 @@ function Nav() {
           <Activity className="h-4 w-4" />
         </span>
         <span className="leading-tight">
-          <span className="block text-sm font-bold" style={{ color: C.ink }}>
+          <span className="block whitespace-nowrap text-sm font-bold" style={{ color: C.ink }}>
             Sitare <span style={{ color: C.accent }}>Tracker</span>
           </span>
-          <span className="block text-[10px]" style={{ color: C.muted }}>GitHub Intelligence</span>
+          <span className="hidden text-[10px] min-[360px]:block" style={{ color: C.muted }}>GitHub Intelligence</span>
         </span>
         <span className="ml-1 hidden rounded-md border px-1.5 py-0.5 font-mono text-[10px] sm:inline" style={{ borderColor: C.line, color: C.muted }}>
           v1.0.0
@@ -135,14 +135,14 @@ function Nav() {
         style={{ background: `${C.card}e6`, borderColor: C.line, backdropFilter: "blur(10px)" }}
       >
         {links.map(([label, href]) => (
-          <a key={href} href={href} className="hidden rounded-lg px-3 py-1.5 text-sm transition-colors hover:bg-black/5 md:inline" style={{ color: C.ink }}>
+          <a key={href} href={href} className="hidden rounded-lg px-3 py-1.5 text-sm transition-colors hover:bg-black/5 lg:inline" style={{ color: C.ink }}>
             {label}
           </a>
         ))}
         <a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="Source on GitHub" className="rounded-lg p-2 hover:bg-black/5" style={{ color: C.ink }}>
           <Github className="h-4 w-4" />
         </a>
-        <Link href="/dashboard" className="ml-1 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium text-white transition-transform hover:-translate-y-px" style={{ background: C.accent }}>
+        <Link href="/dashboard" className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm sm:px-4 font-medium text-white transition-transform hover:-translate-y-px" style={{ background: C.accent }}>
           Dashboard <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </nav>
@@ -175,8 +175,8 @@ function InstallBox() {
         ))}
         <span className="ml-auto" style={{ color: C.muted }}>MIT</span>
       </div>
-      <div className="flex items-center justify-between rounded-xl border px-3 py-2.5 font-mono text-sm" style={{ borderColor: C.line, color: C.ink }}>
-        <span><span style={{ color: C.accent }}>$</span> {INSTALL[tab]}</span>
+      <div className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 font-mono text-[13px] sm:text-sm" style={{ borderColor: C.line, color: C.ink }}>
+        <span className="min-w-0 overflow-x-auto whitespace-nowrap"><span style={{ color: C.accent }}>$</span> {INSTALL[tab]}</span>
         <button
           aria-label="Copy command"
           onClick={() => {
@@ -206,12 +206,12 @@ function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
       <Circuit />
-      <div className="relative mx-auto grid max-w-[1440px] gap-12 px-5 sm:px-8 lg:px-12 pb-20 pt-20 lg:grid-cols-[1.1fr_0.8fr_1fr] lg:items-center">
+      <div className="relative mx-auto grid max-w-[1440px] gap-10 px-5 pb-16 pt-14 sm:gap-12 sm:px-8 sm:pb-20 sm:pt-20 lg:grid-cols-[1.1fr_0.8fr_1fr] lg:px-12 lg:items-center">
         <Reveal className="space-y-7">
           <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs" style={{ borderColor: C.line, background: C.card, color: C.muted }}>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> v1.0 · Open source · Self-hostable
           </span>
-          <h1 className="text-5xl font-bold leading-[1.02] tracking-tight md:text-6xl xl:text-7xl" style={{ color: C.ink }}>
+          <h1 className="text-[clamp(2.5rem,1.6rem+4.5vw,4.5rem)] font-bold leading-[1.02] tracking-tight" style={{ color: C.ink }}>
             GitHub
             <br />
             Intelligence
@@ -220,7 +220,7 @@ function Hero() {
             <br />
             <span style={{ color: "#6f675c" }}>student.</span>
           </h1>
-          <p className="max-w-md text-lg leading-relaxed" style={{ color: C.muted }}>
+          <p className="max-w-md text-base leading-relaxed sm:text-lg" style={{ color: C.muted }}>
             Track every student's commits, pull requests and streaks, rank the class fairly, and spot who is slipping before it shows up in grades.
           </p>
           <div className="flex flex-wrap gap-3">
@@ -249,10 +249,11 @@ function Hero() {
         </Reveal>
 
         <Reveal delay={250} className="space-y-6">
-          <ul className="space-y-3 text-right text-[15px]" style={{ color: C.ink }}>
+          <ul className="space-y-3 text-left text-[15px] lg:text-right" style={{ color: C.ink }}>
             {highlights.map((h) => (
-              <li key={h} className="flex items-center justify-end gap-2 whitespace-nowrap">
-                {h} <ArrowRight className="h-3.5 w-3.5" style={{ color: C.accent }} />
+              <li key={h} className="flex items-center gap-2 lg:justify-end">
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 lg:order-last" style={{ color: C.accent }} />
+                <span>{h}</span>
               </li>
             ))}
           </ul>
@@ -280,7 +281,7 @@ function LiveStrip() {
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border md:grid-cols-4" style={{ borderColor: C.line, background: C.line }}>
           {items.map((i) => (
             <div key={i.label} className="p-6" style={{ background: C.card }}>
-              <p className="font-mono text-3xl font-semibold" style={{ color: C.ink }}>{i.value === undefined ? "—" : i.value.toLocaleString()}</p>
+              <p className="stat-value font-mono font-semibold" style={{ color: C.ink }}>{i.value === undefined ? "—" : i.value.toLocaleString()}</p>
               <p className="mt-1 text-xs uppercase tracking-wider" style={{ color: C.muted }}>{i.label}</p>
             </div>
           ))}
@@ -389,9 +390,10 @@ function MiniHeatmap() {
   return (
     <Card>
       <p className="mb-4 flex items-center gap-2 text-sm font-semibold" style={{ color: C.ink }}><GitCommit className="h-4 w-4" style={{ color: C.accent }} /> Contribution calendar</p>
-      <div className="grid grid-flow-col grid-rows-7 gap-1">
+      {/* Cells size to the card: up to 12px each, smaller on narrow screens. */}
+      <div className="grid grid-flow-col grid-rows-7 auto-cols-[minmax(0,0.75rem)] gap-[3px] sm:gap-1">
         {cells.map((v, i) => (
-          <span key={i} className="h-3 w-3 rounded-[3px]" style={{ background: shades[v] }} />
+          <span key={i} className="aspect-square w-full rounded-[3px]" style={{ background: shades[v] }} />
         ))}
       </div>
       <div className="mt-4 flex items-center justify-between font-mono text-[11px]" style={{ color: C.muted }}>
@@ -523,7 +525,7 @@ function Cta() {
         <div className="relative overflow-hidden rounded-[2rem] px-8 py-16 text-center" style={{ background: C.ink }}>
           <div className="absolute inset-0 opacity-30" style={{ background: `radial-gradient(600px circle at 50% 0%, ${C.accent}, transparent 60%)` }} />
           <div className="relative space-y-6">
-            <h2 className="text-4xl font-semibold tracking-tight text-white md:text-5xl">See your class's GitHub story.</h2>
+            <h2 className="text-[clamp(1.875rem,1.35rem+2.4vw,3rem)] font-semibold tracking-tight text-white">See your class's GitHub story.</h2>
             <p className="mx-auto max-w-xl text-white/60">Open the live dashboard, or self-host it for your own cohort in a few minutes.</p>
             <div className="flex flex-wrap justify-center gap-3">
               <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 font-medium text-white" style={{ background: C.accent }}>
@@ -544,7 +546,7 @@ function Footer() {
   return (
     <footer className="mx-auto mt-20 flex max-w-[1440px] flex-wrap items-center justify-between gap-4 border-t px-5 sm:px-8 lg:px-12 py-10 text-sm" style={{ borderColor: C.line, color: C.muted }}>
       <span className="flex items-center gap-2"><Activity className="h-4 w-4" style={{ color: C.accent }} /> Sitare GitHub Tracker · MIT licensed</span>
-      <span className="flex gap-6">
+      <span className="flex flex-wrap gap-x-6 gap-y-2">
         <Link href="/dashboard" className="hover:underline">Dashboard</Link>
         <Link href="/leaderboard" className="hover:underline">Leaderboard</Link>
         <Link href="/analytics" className="hover:underline">Analytics</Link>

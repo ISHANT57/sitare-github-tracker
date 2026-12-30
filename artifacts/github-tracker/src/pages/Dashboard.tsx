@@ -1,5 +1,6 @@
 import { useGetDashboardStats, useGetDailyStats, useGetLeaderboard, useGetAlerts, useSyncOrg, useRunCron, useSyncAllStudents, getSyncOrgQueryKey } from "@workspace/api-client-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { StatCard } from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, Activity, Trophy, AlertTriangle, GitCommit, GitBranch, RefreshCw, Zap, TrendingUp, TrendingDown, ArrowUp, ArrowDown, RotateCcw, Code2, GitPullRequest, Github, Lock } from "lucide-react";
@@ -134,7 +135,7 @@ export default function Dashboard() {
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col gap-2">
         <Eyebrow>Overview</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Dashboard</h1>
+        <h1 className="page-title">Dashboard</h1>
         <p className="text-muted-foreground">Overview of student activity and performance across all batches.</p>
       </div>
 
@@ -596,19 +597,5 @@ export default function Dashboard() {
 }
 
 function KpiCard({ title, value, icon, loading }: { title: string; value?: React.ReactNode; icon: React.ReactNode; loading: boolean }) {
-  return (
-    <Card>
-      <CardContent className="p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
-          <span className="truncate">{title}</span>
-          <span className="shrink-0 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
-        </div>
-        {loading ? (
-          <Skeleton className="mt-3 h-8 w-20" />
-        ) : (
-          <div className="mt-3 font-mono text-2xl font-semibold tracking-tight sm:text-3xl">{value || 0}</div>
-        )}
-      </CardContent>
-    </Card>
-  );
+  return <StatCard label={title} value={value || 0} icon={icon} loading={loading} />;
 }

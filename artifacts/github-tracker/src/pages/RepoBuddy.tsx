@@ -70,7 +70,7 @@ export default function RepoBuddy() {
     <div className="space-y-6">
       <div>
         <Eyebrow>Open source</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Repo Buddy</h1>
+        <h1 className="page-title">Repo Buddy</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Thinking of contributing to a project? Paste it here to see how active and welcoming it is, and where to start.
         </p>

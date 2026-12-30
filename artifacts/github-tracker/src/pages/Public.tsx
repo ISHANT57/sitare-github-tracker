@@ -44,7 +44,7 @@ export default function Public() {
           <AvatarFallback className="text-xl">{s.name.slice(0, 2).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 space-y-1">
-          <h1 className="truncate text-2xl font-bold tracking-tight">{s.name}</h1>
+          <h1 className="page-title break-words">{s.name}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <a href={`https://github.com/${s.username}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-foreground hover:underline">
               <Github className="h-3.5 w-3.5" /> {s.username}

@@ -179,7 +179,7 @@ export default function Challenges() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <Eyebrow>Compete</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Challenges</h1>
+          <h1 className="page-title">Challenges</h1>
           <p className="text-muted-foreground">Time-boxed sprints between batches, teams or individuals, scored from real GitHub activity.</p>
         </div>
         {isAdmin && <Button onClick={() => setCreating((v) => !v)}><Plus className="mr-2 h-4 w-4" /> {creating ? "Close" : "New challenge"}</Button>}
