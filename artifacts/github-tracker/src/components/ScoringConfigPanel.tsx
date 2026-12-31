@@ -26,8 +26,9 @@ const FIELDS: { key: keyof ScoringWeights; label: string }[] = [
  * weight only affects scores computed after the change — the caller should
  * suggest running "Recalculate Scores" afterward to re-price history.
  */
-export function ScoringConfigPanel() {
-  const [open, setOpen] = useState(false);
+/** `alwaysOpen` shows the editor straight away (for use inside a dialog); `onDone` runs after a save. */
+export function ScoringConfigPanel({ alwaysOpen = false, onDone }: { alwaysOpen?: boolean; onDone?: () => void } = {}) {
+  const [open, setOpen] = useState(alwaysOpen);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const queryKey = ["scoring-config"];
@@ -72,7 +73,8 @@ export function ScoringConfigPanel() {
       if (!res.ok) throw new Error("Failed to save");
       await queryClient.invalidateQueries({ queryKey });
       toast({ title: "Scoring weights updated", description: "Run \"Recalculate Scores\" to re-price existing activity." });
-      setOpen(false);
+      if (alwaysOpen) onDone?.();
+      else setOpen(false);
     } catch {
       toast({ title: "Failed to update scoring weights", variant: "destructive" });
     } finally {
@@ -90,15 +92,15 @@ export function ScoringConfigPanel() {
   }
 
   return (
-    <div className="w-full border border-border rounded-md p-4 bg-background/50 space-y-3">
-      <div className="flex items-center justify-between">
+    <div className={alwaysOpen ? "w-full space-y-3" : "w-full border border-border rounded-md p-4 bg-background/50 space-y-3"}>
+      {!alwaysOpen && <div className="flex items-center justify-between">
         <p className="text-sm font-medium flex items-center gap-1.5">
           <Settings2 className="h-4 w-4" /> Scoring Weights
         </p>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setOpen(false)}>
           <X className="h-3.5 w-3.5" />
         </Button>
-      </div>
+      </div>}
       {isLoading || !draft ? (
         <p className="text-xs text-muted-foreground">Loading…</p>
       ) : (

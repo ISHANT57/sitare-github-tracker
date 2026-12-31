@@ -35,7 +35,8 @@ const LANG_COLORS: Record<string, string> = {
 };
 const FALLBACKS = ["#6366f1","#22c55e","#f59e0b","#ef4444","#8b5cf6"];
 
-export function WeeklyReport() {
+/** `embedded` drops the card chrome so the report can sit inside another section. */
+export function WeeklyReport({ embedded = false }: { embedded?: boolean } = {}) {
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -59,15 +60,7 @@ export function WeeklyReport() {
 
   const hasReport = data && data.totalCommits !== undefined;
 
-  return (
-    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            <CardTitle>AI Weekly Report</CardTitle>
-          </div>
-          {isAdmin && (
+  const generateButton = isAdmin ? (
           <Button
             size="sm"
             variant="outline"
@@ -82,12 +75,10 @@ export function WeeklyReport() {
             )}
             {generate.isPending ? "Generating…" : hasReport ? "Refresh" : "Generate"}
           </Button>
-          )}
-        </div>
-        <CardDescription>Gemini-powered summary of the last 7 days of class activity</CardDescription>
-      </CardHeader>
+  ) : null;
 
-      <CardContent className="space-y-4">
+  const body = (
+    <>
         {isLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-5 w-full" />
@@ -106,10 +97,10 @@ export function WeeklyReport() {
             {/* Quick stats */}
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-lg bg-muted/40 p-3 text-center">
-                <div className="text-2xl font-bold font-mono text-primary">{data.totalCommits}</div>
+                <div className="text-2xl font-bold font-mono text-primary">{data.totalCommits.toLocaleString()}</div>
                 <div className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">Commits</div>
               </div>
-              <div className="rounded-lg bg-emerald-100/70 p-3 text-center">
+              <div className="rounded-lg bg-emerald-100/70 p-3 text-center dark:bg-emerald-500/10">
                 <div className="text-2xl font-bold font-mono text-emerald-600">{data.activeCount}</div>
                 <div className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">Active</div>
               </div>
@@ -206,7 +197,34 @@ export function WeeklyReport() {
             </p>
           </>
         )}
-      </CardContent>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">Gemini summary of the last 7 days of class activity.</p>
+          {generateButton}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <CardTitle>AI Weekly Report</CardTitle>
+          </div>
+          {generateButton}
+        </div>
+        <CardDescription>Gemini-powered summary of the last 7 days of class activity</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">{body}</CardContent>
     </Card>
   );
 }

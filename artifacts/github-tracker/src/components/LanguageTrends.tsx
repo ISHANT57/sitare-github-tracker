@@ -52,7 +52,7 @@ export function LanguageTrends() {
   return (
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={formatted} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
+        <AreaChart data={formatted} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             {data.languages.map((lang, i) => (
               <linearGradient key={lang} id={`grad-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -63,7 +63,7 @@ export function LanguageTrends() {
           </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
           <XAxis dataKey="month" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-          <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+          <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={40} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v))} />
           <Tooltip
             contentStyle={{ backgroundColor: "hsl(var(--popover))", borderColor: "hsl(var(--border))", borderRadius: "var(--radius)", fontSize: 12 }}
           />

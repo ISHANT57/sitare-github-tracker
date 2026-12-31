@@ -57,9 +57,9 @@ export function SyncProgressBar() {
   return (
     <div
       className={cn(
-        "rounded-lg border px-4 py-3 mt-4 transition-all",
+        "rounded-lg border px-4 py-3 transition-all",
         running ? "border-primary/40 bg-primary/5" : isComplete && failed === 0
-          ? "border-emerald-200 bg-emerald-50/70"
+          ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-500/10"
           : "border-yellow-500/30 bg-yellow-500/5"
       )}
     >

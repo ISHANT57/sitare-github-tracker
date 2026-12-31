@@ -20,7 +20,8 @@ interface Message {
   text: string;
 }
 
-export function AiQueryWidget() {
+/** `embedded` drops the card chrome so the widget can sit inside another section. */
+export function AiQueryWidget({ embedded = false }: { embedded?: boolean } = {}) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -49,19 +50,8 @@ export function AiQueryWidget() {
     }
   }
 
-  return (
-    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-background">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Brain className="h-5 w-5 text-primary" />
-          AI Query
-          <span className="ml-auto text-xs font-normal text-muted-foreground bg-primary/10 px-2 py-0.5 rounded-full flex items-center gap-1">
-            <Sparkles className="h-3 w-3" /> Gemini
-          </span>
-        </CardTitle>
-        <CardDescription>Ask anything about your students' GitHub activity</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+  const body = (
+    <>
         {/* Suggestion chips */}
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2">
@@ -113,6 +103,7 @@ export function AiQueryWidget() {
         {/* Input */}
         <div className="flex gap-2">
           <Input
+            aria-label="Question about student activity"
             placeholder="Ask about student activity..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -120,7 +111,7 @@ export function AiQueryWidget() {
             disabled={loading}
             className="text-sm"
           />
-          <Button size="icon" onClick={() => ask(input)} disabled={loading || !input.trim()}>
+          <Button size="icon" aria-label="Ask" onClick={() => ask(input)} disabled={loading || !input.trim()}>
             <Send className="h-4 w-4" />
           </Button>
         </div>
@@ -132,7 +123,31 @@ export function AiQueryWidget() {
             Clear conversation
           </button>
         )}
-      </CardContent>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">Ask a question about the class's GitHub activity. Answers come from Gemini over the tracker's data.</p>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-background">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg flex items-center gap-2">
+          <Brain className="h-5 w-5 text-primary" />
+          AI Query
+          <span className="ml-auto text-xs font-normal text-muted-foreground bg-primary/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <Sparkles className="h-3 w-3" /> Gemini
+          </span>
+        </CardTitle>
+        <CardDescription>Ask anything about your students' GitHub activity</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">{body}</CardContent>
     </Card>
   );
 }
